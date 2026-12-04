@@ -5,9 +5,9 @@
 <title>SIM-01 — Local vs. Global Optimum Hill-Climber</title>
 <style>
   :root {
-    --bg: #1e1f24; --panel: #26282e; --btn: #2c2f36; --border: #3a3f47;
-    --text: #dcdfe4; --muted: #8b9199; --gold: #e5c07b; --green: #98c379;
-    --blue: #61afef; --red: #e06c75; --purple: #c678dd;
+    --bg: #000000; --panel: #090909; --btn: #151515; --border: #303030;
+    --text: #f2f2f2; --muted: #a0a0a0; --gold: #f0c674; --green: #a8d87d;
+    --blue: #5bb8ff; --red: #ff707a; --purple: #d28aff;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 13.5px/1.45 system-ui, -apple-system, sans-serif; }
@@ -15,14 +15,14 @@
   .tabs { display: flex; gap: 4px; margin-right: 8px; }
   button, select { background: var(--btn); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 11px; cursor: pointer; font-size: 13px; }
   button:hover { border-color: var(--gold); }
-  button.active { background: #343944; border-color: var(--blue); color: var(--blue); font-weight: 600; }
+  button.active { background: #1b1b1b; border-color: var(--blue); color: var(--blue); font-weight: 600; }
   label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
   input[type=range] { accent-color: var(--gold); }
   .status { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; gap: 12px; flex-wrap: wrap; }
   .readout { font-family: ui-monospace, monospace; font-size: 13px; color: var(--gold); }
   .banner { padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12.5px; display: none; }
-  .banner.local { display: inline-block; background: rgba(224,108,117,0.18); border: 1px solid var(--red); color: var(--red); }
-  .banner.global { display: inline-block; background: rgba(152,195,121,0.18); border: 1px solid var(--green); color: var(--green); }
+  .banner.local { display: inline-block; background: rgba(255,112,122,0.14); border: 1px solid var(--red); color: var(--red); }
+  .banner.global { display: inline-block; background: rgba(168,216,125,0.14); border: 1px solid var(--green); color: var(--green); }
   canvas { width: 100%; display: block; cursor: pointer; }
   .hint { padding: 6px 14px 10px; color: var(--muted); font-size: 12px; }
 </style>
@@ -149,7 +149,7 @@ function draw(now) {
 
 function drawA(now) {
   // Grid
-  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#202020'; ctx.lineWidth = 1; ctx.fillStyle = '#777777'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= 10; i++) {
     const px = xToPxA(i);
     ctx.beginPath(); ctx.moveTo(px, yToPxA(0)); ctx.lineTo(px, yToPxA(5.8)); ctx.stroke();
@@ -162,10 +162,10 @@ function drawA(now) {
   }
   // Global max dashed line
   const gpx = xToPxA(globalMaxA.x), gpy = yToPxA(globalMaxA.v);
-  ctx.strokeStyle = 'rgba(152,195,121,0.45)'; ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = 'rgba(168,216,125,0.45)'; ctx.setLineDash([5, 4]);
   ctx.beginPath(); ctx.moveTo(gpx, yToPxA(0)); ctx.lineTo(gpx, gpy); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#98c379'; ctx.font = '11px system-ui';
+  ctx.fillStyle = '#a8d87d'; ctx.font = '11px system-ui';
   ctx.fillText('Global Peak', gpx, gpy - 12);
 
   // Curve
@@ -174,24 +174,24 @@ function drawA(now) {
     const px = xToPxA(x), py = yToPxA(fA(x));
     x === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
   }
-  ctx.strokeStyle = '#61afef'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 3; ctx.stroke();
 
   // Trail
   trailA.forEach((tx, i) => {
     ctx.beginPath(); ctx.arc(xToPxA(tx), yToPxA(fA(tx)), 4, 0, Math.PI * 2);
-    ctx.fillStyle = i === trailA.length - 1 ? '#e5c07b' : 'rgba(229,192,123,0.45)'; ctx.fill();
+    ctx.fillStyle = i === trailA.length - 1 ? '#f0c674' : 'rgba(240,198,116,0.45)'; ctx.fill();
   });
 
   // Ball
   const bx = xToPxA(xA), by = yToPxA(fA(xA));
   ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2);
-  ctx.fillStyle = doneA === 'local' ? '#e06c75' : doneA === 'global' ? '#98c379' : '#e5c07b';
-  ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1e1f24'; ctx.stroke();
+  ctx.fillStyle = doneA === 'local' ? '#ff707a' : doneA === 'global' ? '#a8d87d' : '#f0c674';
+  ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000000'; ctx.stroke();
 }
 
 function drawB(now) {
   // Grid
-  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#202020'; ctx.lineWidth = 1; ctx.fillStyle = '#777777'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) {
     const px = xToPxB(i);
     ctx.beginPath(); ctx.moveTo(px, yToPxB(0)); ctx.lineTo(px, yToPxB(3.1)); ctx.stroke();
@@ -206,8 +206,8 @@ function drawB(now) {
   ctx.beginPath();
   cornersB.forEach((p, i) => i ? ctx.lineTo(xToPxB(p[0]), yToPxB(p[1])) : ctx.moveTo(xToPxB(p[0]), yToPxB(p[1])));
   ctx.closePath();
-  ctx.fillStyle = 'rgba(97,175,239,0.18)'; ctx.fill();
-  ctx.strokeStyle = '#61afef'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = 'rgba(91,184,255,0.18)'; ctx.fill();
+  ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 2.5; ctx.stroke();
 
   // Trail edges
   if (trailB.length > 1) {
@@ -216,16 +216,16 @@ function drawB(now) {
       const p = cornersB[id];
       i ? ctx.lineTo(xToPxB(p[0]), yToPxB(p[1])) : ctx.moveTo(xToPxB(p[0]), yToPxB(p[1]));
     });
-    ctx.strokeStyle = '#e5c07b'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#f0c674'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
   }
 
   // Corner nodes
   cornersB.forEach((p, i) => {
     const px = xToPxB(p[0]), py = yToPxB(p[1]);
     ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
-    ctx.fillStyle = i === 2 ? '#98c379' : '#2c2f36'; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#e5c07b'; ctx.stroke();
-    ctx.fillStyle = '#dcdfe4'; ctx.font = '12px monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = i === 2 ? '#a8d87d' : '#151515'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#f0c674'; ctx.stroke();
+    ctx.fillStyle = '#f2f2f2'; ctx.font = '12px monospace'; ctx.textAlign = 'left';
     ctx.fillText(`(${p[0]},${p[1]}) z=${zB(p)}`, px + 11, py - 6);
   });
 
@@ -237,8 +237,8 @@ function drawB(now) {
     if (t >= 1) animB = null;
   }
   ctx.beginPath(); ctx.arc(xToPxB(curP[0]), yToPxB(curP[1]), 10, 0, Math.PI * 2);
-  ctx.fillStyle = doneB === 'global' ? '#98c379' : '#e5c07b';
-  ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e1f24'; ctx.stroke();
+  ctx.fillStyle = doneB === 'global' ? '#a8d87d' : '#f0c674';
+  ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#000000'; ctx.stroke();
 }
 
 // Pointer interaction
