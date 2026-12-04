@@ -62,10 +62,26 @@ In both cases, the stopping condition has been designed so that no improving mov
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-01_local-vs-global.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;
@@ -136,10 +152,26 @@ Sweeping parallel objective lines $3x + 5y = z$ outward (e.g., $z = 10$, $z = 14
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-02_lp-geometry.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;
@@ -183,10 +215,21 @@ flowchart TD
 const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
 let html = await app.vault.adapter.read(p);
 
-const js  = app.vault.adapter.getResourcePath("Assets/katex/katex.min.js");
-const css = app.vault.adapter.getResourcePath("Assets/katex/katex.min.css");
-html = html.replace("<head>",
-  `<head><script>window.KATEX_JS=${JSON.stringify(js)};window.KATEX_CSS=${JSON.stringify(css)};<\/script>`);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
 
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";

@@ -126,10 +126,26 @@ To solve a two-variable LP graphically:
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-02_lp-geometry.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
   if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";

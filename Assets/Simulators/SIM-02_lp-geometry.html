@@ -1,248 +1,587 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<title>SIM-02 — LP Geometry Explorer & Level-Line Sweeper</title>
-<style>
-  body { margin:0; background:#000000; color:#f2f2f2; font:13.5px/1.45 system-ui,sans-serif; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#090909; border-bottom:1px solid #303030; }
-  button, select { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:5px 10px; cursor:pointer; }
-  button:hover { border-color:#f0c674; }
-  textarea { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:6px; font-family:monospace; width:240px; height:64px; font-size:12.5px; }
-  label { display:inline-flex; align-items:center; gap:5px; color:#a0a0a0; font-size:12.5px; }
-  input[type=range] { accent-color:#a8d87d; }
-  .layout { display:flex; flex-wrap:wrap; gap:10px; padding:8px 12px; align-items:flex-start; }
-  .left { flex:1 1 500px; min-width:340px; }
-  .right { flex:0 0 230px; }
-  canvas { width:100%; display:block; background:#101010; border-radius:6px; border:1px solid #303030; }
-  #msg { padding:6px 12px; color:#f0c674; min-height:22px; font-size:13px; }
-  table { border-collapse:collapse; width:100%; font-family:ui-monospace,monospace; font-size:12.5px; }
-  th, td { border:1px solid #303030; padding:4px 8px; text-align:center; }
-  th { background:#090909; color:#a0a0a0; }
-  tr.best td { background:#1a2a12; color:#a8d87d; font-weight:700; }
-</style>
-</head>
-<body>
-<div class="bar">
-  <select id="pre"></select>
-  <button id="play">&#9654; Start</button>
-  <button id="step">&#9197; Step</button>
-  <button id="reset">&#8635; Reset</button>
-  <button id="toggleMinMax">Mode: MAX</button>
-  <label>Sweep z <input id="zSlider" type="range" min="0" max="1" step="0.01" value="0"><span id="zVal">0</span></label>
-</div>
-<div class="bar" style="background:#000000;">
-  <textarea id="txt"></textarea>
-  <button id="go">Load LP</button>
-  <span style="color:#a0a0a0;font-size:12px;max-width:340px">First line: <code>max 3x+5y</code> (or <code>min</code>), then one constraint per line (<code>x+y&lt;=4</code>). Non-negativity <code>x,y&gt;=0</code> assumed.</span>
-</div>
-<div id="msg"></div>
-<div class="layout">
-  <div class="left"><canvas id="cv" width="680" height="360"></canvas></div>
-  <div class="right"><table id="tb"></table></div>
-</div>
-<script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
-const PS = {
-  'Lecture: max 3x+5y': 'max 3x+5y\nx+y<=4\nx+3y<=6',
-  'Sheet Q1: max 4x+6y': 'max 4x+6y\n2x+y<=8\nx+2y<=10',
-  'Sheet Q3: max 2x+3y': 'max 2x+3y\nx+y<=4\n2x+y<=5',
-  'Multiple optima': 'max 2x+2y\nx+y<=4\nx<=3',
-  'Minimization': 'min 3x+5y\nx+y>=2\nx+3y>=3\nx<=5\ny<=4'
-};
-let cs = [], c = [3, 5], mn = false, BX = 8, BY = 8, poly = [], corners = [], stage = 0, playing = false, next = 0, sw = 0, swT = 0, unb = false, infeas = false, best = null, NL = 0;
-let zRange = [0, 14], manualSweep = false;
-
-function cf(s) { return s === '' ? 1 : s === '-' ? -1 : parseFloat(s); }
-function ex(s) {
-  s = s.replace(/\s+/g, '').replace(/-/g, '+-');
-  const r = { x: 0, y: 0, c: 0 };
-  for (const t of s.split('+')) {
-    if (!t) continue;
-    if (t.endsWith('x')) r.x += cf(t.slice(0, -1));
-    else if (t.endsWith('y')) r.y += cf(t.slice(0, -1));
-    else r.c += parseFloat(t) || 0;
-  }
-  return r;
-}
-function parse(txt) {
-  const L = txt.split('\n').map(s => s.trim()).filter(Boolean);
-  let C = [], o = [1, 1], m = false;
-  for (const ln of L) {
-    const s = ln.toLowerCase().replace(/\s+/g, '');
-    if (s.startsWith('max') || s.startsWith('min')) { m = s.startsWith('min'); const e = ex(s.slice(3)); o = [e.x, e.y]; continue; }
-    let op = ['<=', '>=', '=', '\u2264', '\u2265'].find(x => s.includes(x));
-    if (!op) continue;
-    const parts = s.split(op), a = ex(parts[0]), b = ex(parts[1]);
-    let A = { a: a.x - b.x, b: a.y - b.y, r: b.c - a.c, txt: ln };
-    if (op === '>=' || op === '\u2265') { A.a *= -1; A.b *= -1; A.r *= -1; }
-    if (op === '=') { C.push(Object.assign({}, A)); C.push({ a: -A.a, b: -A.b, r: -A.r, txt: ln }); } else C.push(A);
-  }
-  return { C, o, m };
-}
-function clip(P, a, b, r) {
-  const o = [];
-  for (let i = 0; i < P.length; i++) {
-    const p = P[i], q = P[(i + 1) % P.length], fp = a * p[0] + b * p[1] - r, fq = a * q[0] + b * q[1] - r;
-    if (fp <= 1e-9) o.push(p);
-    if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) {
-      const t = fp / (fp - fq);
-      o.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIM-02 — LP Geometry Explorer & Level-Line Sweeper</title>
+  <style>
+    :root {
+      --inner: transparent;
+      --chip: #e9ebef;
+      --chip-h: #dfe2e7;
+      --line: #d8dbe2;
+      --text: #24262b;
+      --muted: #656b76;
+      --accent: #d4d8df;
+      --green: #32833f;
+      --blue: #3677b7;
+      --red: #c3424f;
+      --gold: #a85c13;
+      --purple: #8e63bd;
+      --cyan: #169aa8;
+      --orange: #a85c13;
+      --green-bg: rgba(50, 131, 63, .12);
+      --red-bg: rgba(195, 66, 79, .12);
+      --best-bg: rgba(50, 131, 63, .12);
+      --table-line: #d8dbe2;
+      --plot-grid: #e3e5e9;
+      --plot-tick: #666b75;
+      --plot-axis: #727782;
+      --plot-label: #545a64;
+      --plot-outline: #ffffff;
+      --plot-feasible: rgba(54, 119, 183, .16);
+      --r: 16px;
     }
-  }
-  return o;
-}
-function feas(B) { let P = [[0, 0], [B, 0], [B, B], [0, B]]; cs.forEach(o => P = clip(P, o.a, o.b, o.r)); return P; }
-function bestOf(P) {
-  if (!P.length) return null;
-  let b = P[0];
-  P.forEach(p => { const v = c[0] * p[0] + c[1] * p[1], w = c[0] * b[0] + c[1] * b[1]; if (mn ? v < w - 1e-9 : v > w + 1e-9) b = p; });
-  return b;
-}
-function load(txt) {
-  const r = parse(txt); cs = r.C; c = r.o; mn = r.m;
-  $('toggleMinMax').textContent = 'Mode: ' + (mn ? 'MIN' : 'MAX');
-  let mx = 5, my = 5;
-  cs.forEach(o => { if (o.a > 0 && o.r / o.a > 0) mx = Math.max(mx, o.r / o.a); if (o.b > 0 && o.r / o.b > 0) my = Math.max(my, o.r / o.b); });
-  BX = Math.ceil(mx * 1.25); BY = Math.ceil(my * 1.25);
-  poly = feas(Math.max(BX, BY)); infeas = poly.length < 3;
-  const b1 = bestOf(feas(60)), b2 = bestOf(feas(120));
-  unb = !!(b1 && b2 && (mn ? (c[0] * b2[0] + c[1] * b2[1]) < (c[0] * b1[0] + c[1] * b1[1]) - 1e-6 : (c[0] * b2[0] + c[1] * b2[1]) > (c[0] * b1[0] + c[1] * b1[1]) + 1e-6));
-  const lines = cs.map(o => [o.a, o.b, o.r]).concat([[1, 0, 0], [0, 1, 0]]); corners = [];
-  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
-    const [a1, b1_, r1] = lines[i], [a2, b2_, r2] = lines[j], d = a1 * b2_ - a2 * b1_;
-    if (Math.abs(d) < 1e-9) continue;
-    const x = (r1 * b2_ - r2 * b1_) / d, y = (a1 * r2 - a2 * r1) / d;
-    if (x < -1e-9 || y < -1e-9) continue;
-    if (cs.some(o => o.a * x + o.b * y > o.r + 1e-7)) continue;
-    if (!corners.some(p => Math.hypot(p[0] - x, p[1] - y) < 1e-7)) corners.push([x, y]);
-  }
-  corners.sort((p, q) => Math.atan2(p[1] - .001, p[0] - .001) - Math.atan2(q[1] - .001, q[0] - .001));
-  best = null;
-  if (!infeas && !unb) {
-    const bv = bestOf(corners.length ? corners : poly);
-    if (bv) { const v = c[0] * bv[0] + c[1] * bv[1]; best = { p: bv, v, tie: corners.filter(p => Math.abs(c[0] * p[0] + c[1] * p[1] - v) < 1e-7).length > 1 }; }
-  }
-  if (poly.length > 2) {
-    const vs = poly.map(p => c[0] * p[0] + c[1] * p[1]);
-    zRange = [Math.min(...vs), Math.max(...vs)];
-  } else zRange = [0, 10];
-  NL = cs.length; stage = NL + 3; sw = 1; manualSweep = true;
-  $('zSlider').value = mn ? 0 : 1;
-  $('zVal').textContent = (mn ? zRange[0] : zRange[1]).toFixed(1);
-  playing = false; $('play').innerHTML = '&#9654; Start';
-  table(); msg();
-}
-function msg() {
-  let s = 'Stage ' + (stage + 1) + '/' + (NL + 4) + ': ';
-  if (stage === 0) s += 'Axes ready';
-  else if (stage <= NL) s += 'Half-plane: ' + cs[stage - 1].txt;
-  else if (stage === NL + 1) s += infeas ? 'Constraints contradict -> INFEASIBLE' : 'Overlap = FEASIBLE REGION (convex)';
-  else if (stage === NL + 2) s += 'Extreme points found -> evaluate z at each corner';
-  else s += unb ? 'Objective improves forever -> UNBOUNDED' : infeas ? 'No optimum' : (best && best.tie ? 'MULTIPLE optima (entire edge), z = ' + best.v : 'OPTIMUM z = ' + (best ? +best.v.toFixed(2) : '?') + ' at (' + (best ? best.p.map(v => +v.toFixed(2)).join(', ') : '') + ')');
-  $('msg').textContent = s;
-}
-function table() {
-  let h = '<tr><th>Corner (x, y)</th><th>z = ' + c[0] + 'x' + (c[1] < 0 ? '' : '+') + c[1] + 'y</th></tr>';
-  if (stage >= NL + 2 && !infeas) corners.forEach(p => {
-    const v = c[0] * p[0] + c[1] * p[1], isb = best && !unb && Math.abs(v - best.v) < 1e-7 && stage >= NL + 3;
-    h += '<tr class="' + (isb ? 'best' : '') + '"><td>(' + +p[0].toFixed(2) + ', ' + +p[1].toFixed(2) + ')</td><td>' + +v.toFixed(2) + '</td></tr>';
-  });
-  $('tb').innerHTML = h;
-}
-function X(x) { return 52 + x * (cv.width - 85) / BX; }
-function Y(y) { return cv.height - 36 - y * (cv.height - 65) / BY; }
 
-function draw(now) {
-  if (playing && now >= next) {
-    if (stage < NL + 3) { stage++; table(); msg(); next = now + 1100; if (stage === NL + 3) { swT = now; manualSweep = false; } }
-    else { playing = false; $('play').innerHTML = '&#9654; Start'; }
-  }
-  if (stage === NL + 3 && !manualSweep) {
-    sw = Math.min(1, (now - swT) / 1800);
-    const val = mn ? zRange[1] + (zRange[0] - zRange[1]) * sw : zRange[0] + (zRange[1] - zRange[0]) * sw;
-    $('zSlider').value = mn ? 1 - sw : sw;
-    $('zVal').textContent = val.toFixed(1);
-  }
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.strokeStyle = '#202020'; ctx.fillStyle = '#777777'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
-  for (let i = 0; i <= BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 14); }
-  for (let i = 0; i <= BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 14, Y(i) + 4); }
-  ctx.strokeStyle = '#a0a0a0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --inner: transparent;
+        --chip: #161616;
+        --chip-h: #242424;
+        --line: #222222;
+        --text: #ececee;
+        --muted: #9a9aa2;
+        --accent: #d4d4d8;
+        --green: #9fd19a;
+        --blue: #8fb8e8;
+        --red: #e68a92;
+        --gold: #e5b078;
+        --purple: #b99ae0;
+        --cyan: #7ccdd6;
+        --orange: #e5b078;
+        --green-bg: #9fd19a14;
+        --red-bg: #e68a9214;
+        --best-bg: #9fd19a14;
+        --table-line: #383a40;
+        --plot-grid: #36373b;
+        --plot-tick: #808088;
+        --plot-axis: #8a8a92;
+        --plot-label: #a0a0a8;
+        --plot-outline: #000000;
+        --plot-feasible: rgba(143, 184, 232, .2);
+      }
+    }
 
-  const pal = ['#ff707a', '#d28aff', '#58e1ec', '#ffad66', '#f0c674'];
-  ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(BY), X(BX) - X(0), Y(0) - Y(BY)); ctx.clip();
-  for (let i = 0; i < Math.min(stage, NL); i++) {
-    const o = cs[i], col = pal[i % 5];
-    const hp = clip([[0, 0], [BX, 0], [BX, BY], [0, BY]], o.a, o.b, o.r);
-    if (hp.length > 2) { ctx.beginPath(); hp.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.fillStyle = col + '20'; ctx.fill(); }
-    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
-    if (Math.abs(o.b) > 1e-9) { ctx.moveTo(X(0), Y(o.r / o.b)); ctx.lineTo(X(BX), Y((o.r - o.a * BX) / o.b)); }
-    else { ctx.moveTo(X(o.r / o.a), Y(0)); ctx.lineTo(X(o.r / o.a), Y(BY)); }
-    ctx.stroke();
-  }
-  if (stage >= NL + 1 && !infeas && poly.length > 2) {
-    ctx.beginPath(); poly.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
-    ctx.fillStyle = 'rgba(91,184,255,0.22)'; ctx.fill(); ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 2.5; ctx.stroke();
-  }
-  if (stage >= NL + 3 && !infeas && !unb && poly.length > 2) {
-    const t = zRange[0] + (zRange[1] - zRange[0]) * (+$('zSlider').value);
-    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
-    if (Math.abs(c[1]) > 1e-9) { ctx.moveTo(X(0), Y(t / c[1])); ctx.lineTo(X(BX), Y((t - c[0] * BX) / c[1])); }
-    else { ctx.moveTo(X(t / c[0]), Y(0)); ctx.lineTo(X(t / c[0]), Y(BY)); }
-    ctx.stroke(); ctx.setLineDash([]);
-  }
-  ctx.restore();
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent
+    }
 
-  if (stage >= NL + 2 && !infeas) corners.forEach(p => {
-    ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#f0c674'; ctx.fill();
-    ctx.fillStyle = '#f2f2f2'; ctx.font = '10.5px monospace'; ctx.textAlign = 'left';
-    ctx.fillText('(' + +p[0].toFixed(1) + ',' + +p[1].toFixed(1) + ')', X(p[0]) + 7, Y(p[1]) - 6);
-  });
-  if (stage >= NL + 3 && best && !unb && !infeas) {
-    const p = best.p; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 9 + 2 * Math.sin(now / 200), 0, 7);
-    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 3; ctx.stroke();
-  }
-  ctx.textAlign = 'left'; ctx.font = 'bold 14px system-ui';
-  if (infeas && stage >= NL + 1) { ctx.fillStyle = '#ff707a'; ctx.fillText('INFEASIBLE', X(0) + 20, Y(BY * 0.55)); }
-  else if (unb && stage >= NL + 3) { ctx.fillStyle = '#ff707a'; ctx.fillText('UNBOUNDED', X(0) + 20, Y(BY * 0.6)); }
-  else if (stage >= NL + 3 && best) {
-    ctx.fillStyle = '#a8d87d';
-    ctx.fillText((mn ? 'min' : 'max') + ' z = ' + +best.v.toFixed(2) + (best.tie ? ' (multiple optima)' : ''), X(0) + 16, Y(BY * 0.88));
-  }
-  requestAnimationFrame(draw);
-}
+    html,
+    body {
+      background: transparent !important
+    }
 
-Object.keys(PS).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('pre').appendChild(o); });
-$('pre').onchange = e => { $('txt').value = PS[e.target.value]; load(PS[e.target.value]); };
-$('go').onclick = () => load($('txt').value);
-$('toggleMinMax').onclick = () => {
-  const lines = $('txt').value.split('\n');
-  if (lines[0].trim().toLowerCase().startsWith('max')) lines[0] = lines[0].replace(/max/i, 'min');
-  else if (lines[0].trim().toLowerCase().startsWith('min')) lines[0] = lines[0].replace(/min/i, 'max');
-  $('txt').value = lines.join('\n');
-  load($('txt').value);
-};
-$('zSlider').oninput = e => {
-  manualSweep = true; stage = NL + 3; table(); msg();
-  const v = zRange[0] + (zRange[1] - zRange[0]) * (+e.target.value);
-  $('zVal').textContent = v.toFixed(1);
-};
-$('play').onclick = () => {
-  if (stage >= NL + 3) { stage = 0; table(); msg(); }
-  playing = !playing; $('play').innerHTML = playing ? '&#10073;&#10073; Pause' : '&#9654; Start';
-  next = performance.now();
-};
-$('step').onclick = () => {
-  playing = false; $('play').innerHTML = '&#9654; Start';
-  if (stage < NL + 3) { stage++; table(); msg(); if (stage === NL + 3) { swT = performance.now(); manualSweep = false; } }
-};
-$('reset').onclick = () => { stage = 0; manualSweep = false; table(); msg(); };
+    body {
+      margin: 0;
+      padding: 10px;
+      color: var(--text);
+      font: 15px/1.5 Inter, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif
+    }
 
-$('txt').value = PS['Lecture: max 3x+5y'];
-$('pre').value = 'Lecture: max 3x+5y';
-load($('txt').value);
-requestAnimationFrame(draw);
-</script>
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 12px
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+      padding: 0;
+      background: transparent
+    }
+
+    button,
+    select {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--chip);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 9px 16px;
+      min-height: 40px;
+      cursor: pointer
+    }
+
+    button:hover,
+    select:hover {
+      background: var(--chip-h);
+      color: var(--text)
+    }
+
+    .controls button {
+      flex: 1 1 100px;
+      white-space: nowrap
+    }
+
+    #pre {
+      flex: 2 1 190px;
+      min-width: 160px
+    }
+
+    .sweep {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 2 1 220px;
+      min-width: 200px
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap
+    }
+
+    input[type=range] {
+      --p: 100%;
+      flex: 1;
+      min-width: 70px;
+      height: 32px;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none
+    }
+
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 99px;
+      background: linear-gradient(to right, var(--green) var(--p), var(--chip-h) var(--p))
+    }
+
+    input[type=range]::-moz-range-track {
+      height: 8px;
+      border-radius: 99px;
+      background: var(--chip-h)
+    }
+
+    input[type=range]::-moz-range-progress {
+      height: 8px;
+      border-radius: 99px;
+      background: var(--green)
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none
+    }
+
+    input[type=range]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none
+    }
+
+    .editor {
+      align-items: stretch
+    }
+
+    textarea {
+      flex: 1 1 300px;
+      min-width: 0;
+      min-height: 84px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--text);
+      background: var(--chip);
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: vertical
+    }
+
+    .editor button {
+      flex: 0 1 140px;
+      align-self: flex-start
+    }
+
+    .help {
+      flex: 1 1 250px;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .help code {
+      color: var(--text);
+      font-size: .95em
+    }
+
+    #msg {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      min-height: 40px;
+      color: var(--text);
+      font-size: 14px
+    }
+
+    #msg .katex {
+      font-size: 1.05em;
+      white-space: nowrap
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
+      gap: 12px;
+      align-items: start
+    }
+
+    .left,
+    .right {
+      min-width: 0
+    }
+
+    .right {
+      overflow-x: auto
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: transparent;
+      border-radius: var(--r)
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      color: var(--text);
+      font-size: 13px
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--table-line);
+      padding: 8px 10px;
+      text-align: center
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600
+    }
+
+    td .katex,
+    th .katex {
+      font-size: 1em
+    }
+
+    tr.best td {
+      background: var(--best-bg);
+      color: var(--green);
+      font-weight: 700
+    }
+
+    @media(max-width:700px) {
+      body {
+        padding: 6px
+      }
+
+      .wrap {
+        padding: 10px
+      }
+
+      .layout {
+        grid-template-columns: minmax(0, 1fr)
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="bar controls">
+      <select id="pre"></select>
+      <button id="play">&#9654; Start</button>
+      <button id="step">&#9197; Step</button>
+      <button id="reset">&#8635; Reset</button>
+      <button id="toggleMinMax">Mode: MAX</button>
+      <label class="sweep">Sweep z <input id="zSlider" type="range" min="0" max="1" step="0.01" value="0"><span
+          id="zVal">0</span></label>
+    </div>
+    <div class="bar editor">
+      <textarea id="txt" rows="3"></textarea>
+      <button id="go">Load LP</button>
+      <span class="help">First line: <code>max 3x+5y</code> (or <code>min 3x+5y</code>), then one constraint per line
+        (<code>x+y&lt;=4</code>). Non-negativity <code>x,y&gt;=0</code> assumed.</span>
+    </div>
+    <div id="msg"></div>
+    <div class="layout">
+      <div class="left"><canvas id="cv" width="680" height="360"></canvas></div>
+      <div class="right">
+        <table id="tb"></table>
+      </div>
+    </div>
+  </div>
+  <script>
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
+    const PS = {
+      'Lecture: max 3x+5y': 'max 3x+5y\nx+y<=4\nx+3y<=6',
+      'Sheet Q1: max 4x+6y': 'max 4x+6y\n2x+y<=8\nx+2y<=10',
+      'Sheet Q3: max 2x+3y': 'max 2x+3y\nx+y<=4\n2x+y<=5',
+      'Multiple optima': 'max 2x+2y\nx+y<=4\nx<=3',
+      'Minimization': 'min 3x+5y\nx+y>=2\nx+3y>=3\nx<=5\ny<=4'
+    };
+    let cs = [], c = [3, 5], mn = false, BX = 8, BY = 8, poly = [], corners = [], stage = 0, playing = false, next = 0, sw = 0, swT = 0, unb = false, infeas = false, best = null, NL = 0;
+    let zRange = [0, 14], manualSweep = false;
+
+    function cf(s) { return s === '' ? 1 : s === '-' ? -1 : parseFloat(s); }
+    function ex(s) {
+      s = s.replace(/\s+/g, '').replace(/-/g, '+-');
+      const r = { x: 0, y: 0, c: 0 };
+      for (const t of s.split('+')) {
+        if (!t) continue;
+        if (t.endsWith('x')) r.x += cf(t.slice(0, -1));
+        else if (t.endsWith('y')) r.y += cf(t.slice(0, -1));
+        else r.c += parseFloat(t) || 0;
+      }
+      return r;
+    }
+    function parse(txt) {
+      const L = txt.split('\n').map(s => s.trim()).filter(Boolean);
+      let C = [], o = [1, 1], m = false;
+      for (const ln of L) {
+        const s = ln.toLowerCase().replace(/\s+/g, '');
+        if (s.startsWith('max') || s.startsWith('min')) { m = s.startsWith('min'); const e = ex(s.slice(3)); o = [e.x, e.y]; continue; }
+        let op = ['<=', '>=', '=', '\u2264', '\u2265'].find(x => s.includes(x));
+        if (!op) continue;
+        const parts = s.split(op), a = ex(parts[0]), b = ex(parts[1]);
+        let A = { a: a.x - b.x, b: a.y - b.y, r: b.c - a.c, txt: ln };
+        if (op === '>=' || op === '\u2265') { A.a *= -1; A.b *= -1; A.r *= -1; }
+        if (op === '=') { C.push(Object.assign({}, A)); C.push({ a: -A.a, b: -A.b, r: -A.r, txt: ln }); } else C.push(A);
+      }
+      return { C, o, m };
+    }
+    function clip(P, a, b, r) {
+      const o = [];
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i], q = P[(i + 1) % P.length], fp = a * p[0] + b * p[1] - r, fq = a * q[0] + b * q[1] - r;
+        if (fp <= 1e-9) o.push(p);
+        if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) {
+          const t = fp / (fp - fq);
+          o.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+        }
+      }
+      return o;
+    }
+    function feas(B) { let P = [[0, 0], [B, 0], [B, B], [0, B]]; cs.forEach(o => P = clip(P, o.a, o.b, o.r)); return P; }
+    function bestOf(P) {
+      if (!P.length) return null;
+      let b = P[0];
+      P.forEach(p => { const v = c[0] * p[0] + c[1] * p[1], w = c[0] * b[0] + c[1] * b[1]; if (mn ? v < w - 1e-9 : v > w + 1e-9) b = p; });
+      return b;
+    }
+    function renderMath(el, tex, fallback) {
+      if (window.katex) katex.render(tex, el, { throwOnError: false, output: 'html' });
+      else el.textContent = fallback;
+    }
+    function updateSweepProgress() {
+      const input = $('zSlider'), min = +input.min, max = +input.max, value = +input.value;
+      input.style.setProperty('--p', ((value - min) / (max - min) * 100) + '%');
+    }
+    function load(txt) {
+      const r = parse(txt); cs = r.C; c = r.o; mn = r.m;
+      $('toggleMinMax').textContent = 'Mode: ' + (mn ? 'MIN' : 'MAX');
+      let mx = 5, my = 5;
+      cs.forEach(o => { if (o.a > 0 && o.r / o.a > 0) mx = Math.max(mx, o.r / o.a); if (o.b > 0 && o.r / o.b > 0) my = Math.max(my, o.r / o.b); });
+      BX = Math.ceil(mx * 1.25); BY = Math.ceil(my * 1.25);
+      poly = feas(Math.max(BX, BY)); infeas = poly.length < 3;
+      const b1 = bestOf(feas(60)), b2 = bestOf(feas(120));
+      unb = !!(b1 && b2 && (mn ? (c[0] * b2[0] + c[1] * b2[1]) < (c[0] * b1[0] + c[1] * b1[1]) - 1e-6 : (c[0] * b2[0] + c[1] * b2[1]) > (c[0] * b1[0] + c[1] * b1[1]) + 1e-6));
+      const lines = cs.map(o => [o.a, o.b, o.r]).concat([[1, 0, 0], [0, 1, 0]]); corners = [];
+      for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+        const [a1, b1_, r1] = lines[i], [a2, b2_, r2] = lines[j], d = a1 * b2_ - a2 * b1_;
+        if (Math.abs(d) < 1e-9) continue;
+        const x = (r1 * b2_ - r2 * b1_) / d, y = (a1 * r2 - a2 * r1) / d;
+        if (x < -1e-9 || y < -1e-9) continue;
+        if (cs.some(o => o.a * x + o.b * y > o.r + 1e-7)) continue;
+        if (!corners.some(p => Math.hypot(p[0] - x, p[1] - y) < 1e-7)) corners.push([x, y]);
+      }
+      corners.sort((p, q) => Math.atan2(p[1] - .001, p[0] - .001) - Math.atan2(q[1] - .001, q[0] - .001));
+      best = null;
+      if (!infeas && !unb) {
+        const bv = bestOf(corners.length ? corners : poly);
+        if (bv) { const v = c[0] * bv[0] + c[1] * bv[1]; best = { p: bv, v, tie: corners.filter(p => Math.abs(c[0] * p[0] + c[1] * p[1] - v) < 1e-7).length > 1 }; }
+      }
+      if (poly.length > 2) {
+        const vs = poly.map(p => c[0] * p[0] + c[1] * p[1]);
+        zRange = [Math.min(...vs), Math.max(...vs)];
+      } else zRange = [0, 10];
+      NL = cs.length; stage = NL + 3; sw = 1; manualSweep = true;
+      $('zSlider').value = mn ? 0 : 1;
+      updateSweepProgress();
+      $('zVal').textContent = (mn ? zRange[0] : zRange[1]).toFixed(1);
+      playing = false; $('play').innerHTML = '&#9654; Start';
+      table(); msg();
+    }
+    function msg() {
+      const el = $('msg'), text = value => el.appendChild(document.createTextNode(value));
+      el.replaceChildren();
+      text('Stage ' + (stage + 1) + '/' + (NL + 4) + ': ');
+      if (stage === 0) text('Axes ready');
+      else if (stage <= NL) {
+        const constraint = cs[stage - 1].txt;
+        text('Half-plane: ');
+        renderMath(el.appendChild(document.createElement('span')), constraint.replace(/<=|≤/g, '\\le').replace(/>=|≥/g, '\\ge'), constraint);
+      } else if (stage === NL + 1) text(infeas ? 'Constraints contradict -> INFEASIBLE' : 'Overlap = FEASIBLE REGION (convex)');
+      else if (stage === NL + 2) text('Extreme points found -> evaluate z at each corner');
+      else if (unb) text('Objective improves forever -> UNBOUNDED');
+      else if (infeas) text('No optimum');
+      else if (best && best.tie) {
+        text('MULTIPLE optima (entire edge), ');
+        renderMath(el.appendChild(document.createElement('span')), `z=${best.v}`, `z = ${best.v}`);
+      } else if (best) {
+        const point = best.p.map(v => +v.toFixed(2)), value = +best.v.toFixed(2);
+        text('OPTIMUM ');
+        renderMath(el.appendChild(document.createElement('span')), `${mn ? '\\min' : '\\max'} z=${value}\\quad\\text{at }(${point.join(',')})`, `z = ${value} at (${point.join(', ')})`);
+      } else text('OPTIMUM z = ? at ()');
+    }
+    function table() {
+      const objectiveTex = `z=${c[0]}x${c[1] < 0 ? '' : '+'}${c[1]}y`;
+      const objectiveText = `z = ${c[0]}x${c[1] < 0 ? '' : '+'}${c[1]}y`;
+      let h = '<tr><th><span data-tex="\\text{Corner }(x,y)" data-fallback="Corner (x, y)"></span></th><th><span data-tex="' + objectiveTex + '" data-fallback="' + objectiveText + '"></span></th></tr>';
+      if (stage >= NL + 2 && !infeas) corners.forEach(p => {
+        const v = c[0] * p[0] + c[1] * p[1], x = +p[0].toFixed(2), y = +p[1].toFixed(2), value = +v.toFixed(2);
+        const isb = best && !unb && Math.abs(v - best.v) < 1e-7 && stage >= NL + 3;
+        h += '<tr class="' + (isb ? 'best' : '') + '"><td><span data-tex="(' + x + ',' + y + ')" data-fallback="(' + x + ', ' + y + ')"></span></td><td><span data-tex="' + value + '" data-fallback="' + value + '"></span></td></tr>';
+      });
+      $('tb').innerHTML = h;
+      $('tb').querySelectorAll('[data-tex]').forEach(el => renderMath(el, el.dataset.tex, el.dataset.fallback));
+    }
+    function X(x) { return 52 + x * (cv.width - 85) / BX; }
+    function Y(y) { return cv.height - 36 - y * (cv.height - 65) / BY; }
+
+    function draw(now) {
+      if (playing && now >= next) {
+        if (stage < NL + 3) { stage++; table(); msg(); next = now + 1100; if (stage === NL + 3) { swT = now; manualSweep = false; } }
+        else { playing = false; $('play').innerHTML = '&#9654; Start'; }
+      }
+      if (stage === NL + 3 && !manualSweep) {
+        sw = Math.min(1, (now - swT) / 1800);
+        const val = mn ? zRange[1] + (zRange[0] - zRange[1]) * sw : zRange[0] + (zRange[1] - zRange[0]) * sw;
+        $('zSlider').value = mn ? 1 - sw : sw;
+        $('zVal').textContent = val.toFixed(1);
+      }
+      const style = getComputedStyle(document.documentElement), color = name => style.getPropertyValue(name).trim();
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.strokeStyle = color('--plot-grid'); ctx.fillStyle = color('--plot-tick'); ctx.font = '10px monospace'; ctx.textAlign = 'center';
+      for (let i = 0; i <= BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 14); }
+      for (let i = 0; i <= BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 14, Y(i) + 4); }
+      ctx.strokeStyle = color('--plot-axis'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+
+      const pal = [color('--red'), color('--purple'), color('--cyan'), color('--orange'), color('--gold')];
+      ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(BY), X(BX) - X(0), Y(0) - Y(BY)); ctx.clip();
+      for (let i = 0; i < Math.min(stage, NL); i++) {
+        const o = cs[i], col = pal[i % 5];
+        const hp = clip([[0, 0], [BX, 0], [BX, BY], [0, BY]], o.a, o.b, o.r);
+        if (hp.length > 2) { ctx.beginPath(); hp.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.fillStyle = col + '20'; ctx.fill(); }
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+        if (Math.abs(o.b) > 1e-9) { ctx.moveTo(X(0), Y(o.r / o.b)); ctx.lineTo(X(BX), Y((o.r - o.a * BX) / o.b)); }
+        else { ctx.moveTo(X(o.r / o.a), Y(0)); ctx.lineTo(X(o.r / o.a), Y(BY)); }
+        ctx.stroke();
+      }
+      if (stage >= NL + 1 && !infeas && poly.length > 2) {
+        ctx.beginPath(); poly.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
+        ctx.fillStyle = color('--plot-feasible'); ctx.fill(); ctx.strokeStyle = color('--blue'); ctx.lineWidth = 2.5; ctx.stroke();
+      }
+      if (stage >= NL + 3 && !infeas && !unb && poly.length > 2) {
+        const t = zRange[0] + (zRange[1] - zRange[0]) * (+$('zSlider').value);
+        ctx.strokeStyle = color('--green'); ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
+        if (Math.abs(c[1]) > 1e-9) { ctx.moveTo(X(0), Y(t / c[1])); ctx.lineTo(X(BX), Y((t - c[0] * BX) / c[1])); }
+        else { ctx.moveTo(X(t / c[0]), Y(0)); ctx.lineTo(X(t / c[0]), Y(BY)); }
+        ctx.stroke(); ctx.setLineDash([]);
+        updateSweepProgress();
+      }
+      ctx.restore();
+
+      if (stage >= NL + 2 && !infeas) corners.forEach(p => {
+        ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = color('--gold'); ctx.fill();
+        ctx.fillStyle = color('--text'); ctx.font = '10.5px monospace'; ctx.textAlign = 'left';
+        ctx.fillText('(' + +p[0].toFixed(1) + ',' + +p[1].toFixed(1) + ')', X(p[0]) + 7, Y(p[1]) - 6);
+      });
+      if (stage >= NL + 3 && best && !unb && !infeas) {
+        const p = best.p; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 9 + 2 * Math.sin(now / 200), 0, 7);
+        ctx.strokeStyle = color('--green'); ctx.lineWidth = 3; ctx.stroke();
+      }
+      ctx.textAlign = 'left'; ctx.font = 'bold 14px system-ui';
+      if (infeas && stage >= NL + 1) { ctx.fillStyle = color('--red'); ctx.fillText('INFEASIBLE', X(0) + 20, Y(BY * 0.55)); }
+      else if (unb && stage >= NL + 3) { ctx.fillStyle = color('--red'); ctx.fillText('UNBOUNDED', X(0) + 20, Y(BY * 0.6)); }
+      else if (stage >= NL + 3 && best) {
+        ctx.fillStyle = color('--green');
+        ctx.fillText((mn ? 'min' : 'max') + ' z = ' + +best.v.toFixed(2) + (best.tie ? ' (multiple optima)' : ''), X(0) + 16, Y(BY * 0.88));
+      }
+      requestAnimationFrame(draw);
+    }
+
+    Object.keys(PS).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('pre').appendChild(o); });
+    $('pre').onchange = e => { $('txt').value = PS[e.target.value]; load(PS[e.target.value]); };
+    $('go').onclick = () => load($('txt').value);
+    $('toggleMinMax').onclick = () => {
+      const lines = $('txt').value.split('\n');
+      if (lines[0].trim().toLowerCase().startsWith('max')) lines[0] = lines[0].replace(/max/i, 'min');
+      else if (lines[0].trim().toLowerCase().startsWith('min')) lines[0] = lines[0].replace(/min/i, 'max');
+      $('txt').value = lines.join('\n');
+      load($('txt').value);
+    };
+    $('zSlider').oninput = e => {
+      manualSweep = true; stage = NL + 3; table(); msg();
+      updateSweepProgress();
+      const v = zRange[0] + (zRange[1] - zRange[0]) * (+e.target.value);
+      $('zVal').textContent = v.toFixed(1);
+    };
+    $('play').onclick = () => {
+      if (stage >= NL + 3) { stage = 0; table(); msg(); }
+      playing = !playing; $('play').innerHTML = playing ? '&#10073;&#10073; Pause' : '&#9654; Start';
+      next = performance.now();
+    };
+    $('step').onclick = () => {
+      playing = false; $('play').innerHTML = '&#9654; Start';
+      if (stage < NL + 3) { stage++; table(); msg(); if (stage === NL + 3) { swT = performance.now(); manualSweep = false; } }
+    };
+    $('reset').onclick = () => { stage = 0; manualSweep = false; table(); msg(); };
+
+    $('txt').value = PS['Lecture: max 3x+5y'];
+    $('pre').value = 'Lecture: max 3x+5y';
+    load($('txt').value);
+    requestAnimationFrame(draw);
+    if (!window.katex) {
+      const script = document.createElement('script');
+      script.src = '../katex/katex.min.js';
+      script.onload = () => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet'; link.href = '../katex/katex.min.css';
+        link.onload = () => { table(); msg(); };
+        link.onerror = () => { window.katex = undefined; console.error('KaTeX stylesheet failed to load; using plain text.'); table(); msg(); };
+        document.head.appendChild(link);
+      };
+      script.onerror = () => console.error('KaTeX script failed to load; using plain text.');
+      document.head.appendChild(script);
+    }
+  </script>
 </body>
+
 </html>
