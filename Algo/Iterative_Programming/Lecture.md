@@ -218,23 +218,7 @@ A **flow network** is a connected, weighted directed graph (digraph) with $n$ ve
 - **Sink** (vertex $n$): Exactly one vertex with **no leaving edges**.
 - **Edge capacity** ($u_{ij}$): Positive integer weight on each directed edge $(i, j)$, giving the upper bound on material that can be sent from $i$ to $j$.
 
-```mermaid
-flowchart LR
-    n1(("1<br/>Source")) -- "2" --> n2(("2"))
-    n2 -- "5" --> n3(("3"))
-    n3 -- "2" --> n6(("6<br/>Sink"))
-    n1 -- "3" --> n4(("4"))
-    n4 -- "1" --> n3
-    n2 -- "3" --> n5(("5"))
-    n5 -- "4" --> n6
-
-    style n1 fill:transparent,stroke:#3498db,stroke-width:3px
-    style n6 fill:transparent,stroke:#e74c3c,stroke-width:3px
-    style n2 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n3 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n4 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n5 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-```
+![[Assets/Diagrams/Lecture-flow-network.excalidraw|800]]
 
 ### 3.2 Definition of a Flow and LP Formulation
 
@@ -340,24 +324,7 @@ Edge labels show `flow / capacity` ($x_{ij} / u_{ij}$).
 **Iteration 1**: Start with zero flow ($v = 0$). Augmenting path: **$1 \rightarrow 2 \rightarrow 3 \rightarrow 6$** (all forward).
 $r = \min\{2 - 0,\; 5 - 0,\; 2 - 0\} = 2$. Flow value becomes **$2$**.
 
-```mermaid
-flowchart LR
-    n1(("1<br/>Source")) -- "0/2" --> n2(("2"))
-    n2 -- "0/5" --> n3(("3"))
-    n3 -- "0/2" --> n6(("6<br/>Sink"))
-    n1 -- "0/3" --> n4(("4"))
-    n4 -- "0/1" --> n3
-    n2 -- "0/3" --> n5(("5"))
-    n5 -- "0/4" --> n6
-
-    style n1 fill:transparent,stroke:#3498db,stroke-width:3px
-    style n6 fill:transparent,stroke:#e74c3c,stroke-width:3px
-    style n2 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n3 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n4 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n5 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    linkStyle 0,1,2 stroke:#e67e22,stroke-width:4px
-```
+![[Assets/Diagrams/Lecture-ff-iteration-1.excalidraw|800]]
 *Orange = chosen augmenting path ($r = 2$).*
 
 **Iteration 2**: Current flow has $x_{12} = 2, x_{23} = 2, x_{36} = 2$. Augmenting path: **$1 \rightarrow 4 \rightarrow 3 \leftarrow 2 \rightarrow 5 \rightarrow 6$**.
@@ -372,47 +339,12 @@ flowchart LR
 
 $r = \min\{3, 1, 2, 3, 4\} = 1$. Forward edges gain $+1$; backward edge $(2 \to 3)$ drops by $-1$.
 
-```mermaid
-flowchart LR
-    n1(("1<br/>Source")) -- "2/2" --> n2(("2"))
-    n2 -- "2/5" --> n3(("3"))
-    n3 -- "2/2" --> n6(("6<br/>Sink"))
-    n1 -- "0/3" --> n4(("4"))
-    n4 -- "0/1" --> n3
-    n2 -- "0/3" --> n5(("5"))
-    n5 -- "0/4" --> n6
-
-    style n1 fill:transparent,stroke:#3498db,stroke-width:3px
-    style n6 fill:transparent,stroke:#e74c3c,stroke-width:3px
-    style n2 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n3 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n4 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n5 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    linkStyle 3,4,5,6 stroke:#27ae60,stroke-width:4px
-    linkStyle 1 stroke:#e74c3c,stroke-width:4px,stroke-dasharray:6
-```
+![[Assets/Diagrams/Lecture-ff-iteration-2.excalidraw|800]]
 *Green = forward hops (+1); red dashed = backward hop (-1). Labels show flow before augmentation.*
 
 **Final Maximum Flow ($v = 3$)**: No augmenting path from $1$ to $6$ remains.
 
-```mermaid
-flowchart LR
-    n1(("1<br/>Source")) -- "2/2" --> n2(("2"))
-    n2 -- "1/5" --> n3(("3"))
-    n3 -- "2/2" --> n6(("6<br/>Sink"))
-    n1 -- "1/3" --> n4(("4"))
-    n4 -- "1/1" --> n3
-    n2 -- "1/3" --> n5(("5"))
-    n5 -- "1/4" --> n6
-
-    style n1 fill:transparent,stroke:#3498db,stroke-width:3px
-    style n6 fill:transparent,stroke:#e74c3c,stroke-width:3px
-    style n2 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n3 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n4 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n5 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    linkStyle 0,2,4 stroke:#c0392b,stroke-width:4px
-```
+![[Assets/Diagrams/Lecture-ff-final-flow.excalidraw|800]]
 *Thick red = saturated edges ($x_{ij} = u_{ij}$).*
 
 ### 4.4 Correctness, Termination, and Performance Degeneration
@@ -423,20 +355,7 @@ flowchart LR
 
 **Performance Degeneration (Example 2)**: Because the method does not prescribe *how* to pick augmenting paths, a bad sequence can severely impact efficiency. Consider a 4-vertex network where $U$ is a large positive integer and cross-edge $(2 \to 4)$ has capacity $1$:
 
-```mermaid
-flowchart LR
-    n1(("1<br/>Source")) -- "0/U" --> n2(("2"))
-    n1 -- "0/U" --> n4(("4"))
-    n2 -- "0/1" --> n4
-    n2 -- "0/U" --> n3(("3<br/>Sink"))
-    n4 -- "0/U" --> n3
-
-    style n1 fill:transparent,stroke:#3498db,stroke-width:3px
-    style n3 fill:transparent,stroke:#e74c3c,stroke-width:3px
-    style n2 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    style n4 fill:transparent,stroke:#7f8c8d,stroke-width:2px
-    linkStyle 2 stroke:#e67e22,stroke-width:3px
-```
+![[Assets/Diagrams/Lecture-ff-performance-network.excalidraw|800]]
 
 Alternating **$1 \rightarrow 2 \rightarrow 4 \rightarrow 3$** ($r = 1$, pushes $1$ along $(2,4)$) and **$1 \rightarrow 4 \leftarrow 2 \rightarrow 3$** ($r = 1$, cancels $(2,4)$) increases $v$ by only $1$ per iteration, requiring **$2U$ iterations** to reach the maximum flow of $2U$.
 
