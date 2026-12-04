@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SIM-01 — Local vs. Global Optimum Hill-Climber</title>
+<style>
+  :root {
+    --bg: #1e1f24; --panel: #26282e; --btn: #2c2f36; --border: #3a3f47;
+    --text: #dcdfe4; --muted: #8b9199; --gold: #e5c07b; --green: #98c379;
+    --blue: #61afef; --red: #e06c75; --purple: #c678dd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13.5px/1.45 system-ui, -apple-system, sans-serif; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .tabs { display: flex; gap: 4px; margin-right: 8px; }
+  button, select { background: var(--btn); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 11px; cursor: pointer; font-size: 13px; }
+  button:hover { border-color: var(--gold); }
+  button.active { background: #343944; border-color: var(--blue); color: var(--blue); font-weight: 600; }
+  label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+  input[type=range] { accent-color: var(--gold); }
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; gap: 12px; flex-wrap: wrap; }
+  .readout { font-family: ui-monospace, monospace; font-size: 13px; color: var(--gold); }
+  .banner { padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12.5px; display: none; }
+  .banner.local { display: inline-block; background: rgba(224,108,117,0.18); border: 1px solid var(--red); color: var(--red); }
+  .banner.global { display: inline-block; background: rgba(152,195,121,0.18); border: 1px solid var(--green); color: var(--green); }
+  canvas { width: 100%; display: block; cursor: pointer; }
+  .hint { padding: 6px 14px 10px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="tabs">
+    <button id="tabA" class="active">Tab A: Non-Convex Landscape</button>
+    <button id="tabB">Tab B: Convex LP Polygon</button>
+  </div>
+  <button id="play">&#9654; Play</button>
+  <button id="step">&#9197; Step</button>
+  <button id="reset">&#8635; Reset</button>
+  <label id="stepWrap">Step size <input id="stepSize" type="range" min="0.15" max="1.2" step="0.05" value="0.35"><span id="stepVal">0.35</span></label>
+</div>
+<div class="status">
+  <div class="readout" id="readout">x = 1.20, f(x) = 2.15 | iter = 0</div>
+  <div class="banner" id="banner"></div>
+</div>
+<canvas id="cv" width="820" height="390"></canvas>
+<div class="hint" id="hint">Drag the gold ball (or click anywhere along the curve) to set the start position, then press Step or Play.</div>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
+
+let mode = 'A'; // 'A' = 1D bumpy, 'B' = 2D convex LP polygon
+let playing = false, nextTick = 0, dragging = false;
+
+// --- Tab A state: Non-convex multi-peak f(x) on [0, 10] ---
+const fA = x => 2.2 + 1.35 * Math.sin(1.15 * x) + 0.9 * Math.cos(2.3 * x - 0.6) + 0.14 * x;
+const globalMaxA = (() => {
+  let bx = 0, bv = -Infinity;
+  for (let x = 0; x <= 10; x += 0.005) { const v = fA(x); if (v > bv) { bv = v; bx = x; } }
+  return { x: bx, v: bv };
+})();
+let xA = 1.1, stepA = 0.35, iterA = 0, trailA = [1.1], doneA = null;
+
+// --- Tab B state: Convex LP polygon (Lecture: max 3x+5y, x+y<=4, x+3y<=6) ---
+// Corners: (0,0), (0,2), (3,1), (4,0)
+const cornersB = [[0, 0], [0, 2], [3, 1], [4, 0]];
+const adjB = { 0: [1, 3], 1: [0, 2], 2: [1, 3], 3: [0, 2] };
+const zB = p => 3 * p[0] + 5 * p[1];
+let idxB = 0, iterB = 0, trailB = [0], doneB = null;
+let animB = null; // { from:[x,y], to:[x,y], t0 }
+
+function resetState() {
+  playing = false; $('play').innerHTML = '&#9654; Play';
+  if (mode === 'A') {
+    trailA = [xA]; iterA = 0; doneA = null;
+  } else {
+    trailB = [idxB]; iterB = 0; doneB = null; animB = null;
+  }
+  updateUI();
+}
+
+function stepOnce() {
+  if (mode === 'A') {
+    if (doneA) return;
+    const cur = fA(xA);
+    const leftX = Math.max(0.05, xA - stepA), rightX = Math.min(9.95, xA + stepA);
+    const fL = fA(leftX), fR = fA(rightX);
+    let nx = xA;
+    if (fL > cur + 1e-4 && fL >= fR) nx = leftX;
+    else if (fR > cur + 1e-4 && fR > fL) nx = rightX;
+    if (nx === xA) {
+      const isGlobal = Math.abs(cur - globalMaxA.v) < 0.18;
+      doneA = isGlobal ? 'global' : 'local';
+      playing = false; $('play').innerHTML = '&#9654; Play';
+    } else {
+      xA = nx; iterA++; trailA.push(xA);
+    }
+  } else {
+    if (doneB || animB) return;
+    const curZ = zB(cornersB[idxB]);
+    let bestN = -1, bestZ = curZ;
+    for (const nb of adjB[idxB]) {
+      const nz = zB(cornersB[nb]);
+      if (nz > bestZ + 1e-9) { bestZ = nz; bestN = nb; }
+    }
+    if (bestN === -1) {
+      doneB = 'global';
+      playing = false; $('play').innerHTML = '&#9654; Play';
+    } else {
+      animB = { from: cornersB[idxB], to: cornersB[bestN], t0: performance.now(), nextIdx: bestN };
+      idxB = bestN; iterB++; trailB.push(idxB);
+    }
+  }
+  updateUI();
+}
+
+function updateUI() {
+  const b = $('banner');
+  b.className = 'banner';
+  if (mode === 'A') {
+    $('readout').textContent = `x = ${xA.toFixed(2)},  f(x) = ${fA(xA).toFixed(2)}  |  iter = ${iterA}  (Global max ≈ ${globalMaxA.v.toFixed(2)} at x=${globalMaxA.x.toFixed(2)})`;
+    if (doneA === 'local') { b.textContent = 'STOPPED: LOCAL OPTIMUM (Trapped!)'; b.className = 'banner local'; }
+    else if (doneA === 'global') { b.textContent = 'STOPPED: GLOBAL OPTIMUM'; b.className = 'banner global'; }
+  } else {
+    const p = cornersB[idxB];
+    $('readout').textContent = `Corner (${p[0]}, ${p[1]}),  z = 3x + 5y = ${zB(p)}  |  iter = ${iterB}`;
+    if (doneB === 'global') { b.textContent = 'STOPPED: GLOBAL OPTIMUM (Guaranteed by Convexity!)'; b.className = 'banner global'; }
+  }
+}
+
+// Coordinate helpers
+function xToPxA(x) { return 55 + (x / 10) * (cv.width - 95); }
+function pxToXA(px) { return Math.max(0.1, Math.min(9.9, ((px - 55) / (cv.width - 95)) * 10)); }
+function yToPxA(y) { return cv.height - 45 - ((y - 0) / 6) * (cv.height - 80); }
+
+function xToPxB(x) { return 140 + (x / 5) * (cv.width - 280); }
+function yToPxB(y) { return cv.height - 50 - (y / 3.2) * (cv.height - 95); }
+
+function draw(now) {
+  if (playing && now >= nextTick) {
+    if ((mode === 'A' && !doneA) || (mode === 'B' && !doneB && !animB)) {
+      stepOnce();
+      nextTick = now + (mode === 'A' ? 420 : 900);
+    }
+  }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (mode === 'A') drawA(now); else drawB(now);
+  requestAnimationFrame(draw);
+}
+
+function drawA(now) {
+  // Grid
+  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 10; i++) {
+    const px = xToPxA(i);
+    ctx.beginPath(); ctx.moveTo(px, yToPxA(0)); ctx.lineTo(px, yToPxA(5.8)); ctx.stroke();
+    ctx.fillText(i, px, yToPxA(0) + 16);
+  }
+  for (let y = 0; y <= 5; y++) {
+    const py = yToPxA(y);
+    ctx.beginPath(); ctx.moveTo(xToPxA(0), py); ctx.lineTo(xToPxA(10), py); ctx.stroke();
+    ctx.fillText(y, xToPxA(0) - 16, py + 4);
+  }
+  // Global max dashed line
+  const gpx = xToPxA(globalMaxA.x), gpy = yToPxA(globalMaxA.v);
+  ctx.strokeStyle = 'rgba(152,195,121,0.45)'; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(gpx, yToPxA(0)); ctx.lineTo(gpx, gpy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#98c379'; ctx.font = '11px system-ui';
+  ctx.fillText('Global Peak', gpx, gpy - 12);
+
+  // Curve
+  ctx.beginPath();
+  for (let x = 0; x <= 10; x += 0.04) {
+    const px = xToPxA(x), py = yToPxA(fA(x));
+    x === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#61afef'; ctx.lineWidth = 3; ctx.stroke();
+
+  // Trail
+  trailA.forEach((tx, i) => {
+    ctx.beginPath(); ctx.arc(xToPxA(tx), yToPxA(fA(tx)), 4, 0, Math.PI * 2);
+    ctx.fillStyle = i === trailA.length - 1 ? '#e5c07b' : 'rgba(229,192,123,0.45)'; ctx.fill();
+  });
+
+  // Ball
+  const bx = xToPxA(xA), by = yToPxA(fA(xA));
+  ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2);
+  ctx.fillStyle = doneA === 'local' ? '#e06c75' : doneA === 'global' ? '#98c379' : '#e5c07b';
+  ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1e1f24'; ctx.stroke();
+}
+
+function drawB(now) {
+  // Grid
+  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 5; i++) {
+    const px = xToPxB(i);
+    ctx.beginPath(); ctx.moveTo(px, yToPxB(0)); ctx.lineTo(px, yToPxB(3.1)); ctx.stroke();
+    ctx.fillText(i, px, yToPxB(0) + 16);
+  }
+  for (let y = 0; y <= 3; y++) {
+    const py = yToPxB(y);
+    ctx.beginPath(); ctx.moveTo(xToPxB(0), py); ctx.lineTo(xToPxB(5), py); ctx.stroke();
+    ctx.fillText(y, xToPxB(0) - 16, py + 4);
+  }
+  // Feasible polygon
+  ctx.beginPath();
+  cornersB.forEach((p, i) => i ? ctx.lineTo(xToPxB(p[0]), yToPxB(p[1])) : ctx.moveTo(xToPxB(p[0]), yToPxB(p[1])));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(97,175,239,0.18)'; ctx.fill();
+  ctx.strokeStyle = '#61afef'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  // Trail edges
+  if (trailB.length > 1) {
+    ctx.beginPath();
+    trailB.forEach((id, i) => {
+      const p = cornersB[id];
+      i ? ctx.lineTo(xToPxB(p[0]), yToPxB(p[1])) : ctx.moveTo(xToPxB(p[0]), yToPxB(p[1]));
+    });
+    ctx.strokeStyle = '#e5c07b'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // Corner nodes
+  cornersB.forEach((p, i) => {
+    const px = xToPxB(p[0]), py = yToPxB(p[1]);
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+    ctx.fillStyle = i === 2 ? '#98c379' : '#2c2f36'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#e5c07b'; ctx.stroke();
+    ctx.fillStyle = '#dcdfe4'; ctx.font = '12px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`(${p[0]},${p[1]}) z=${zB(p)}`, px + 11, py - 6);
+  });
+
+  // Animated ball
+  let curP = cornersB[idxB];
+  if (animB) {
+    const t = Math.min(1, (now - animB.t0) / 500);
+    curP = [animB.from[0] + (animB.to[0] - animB.from[0]) * t, animB.from[1] + (animB.to[1] - animB.from[1]) * t];
+    if (t >= 1) animB = null;
+  }
+  ctx.beginPath(); ctx.arc(xToPxB(curP[0]), yToPxB(curP[1]), 10, 0, Math.PI * 2);
+  ctx.fillStyle = doneB === 'global' ? '#98c379' : '#e5c07b';
+  ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e1f24'; ctx.stroke();
+}
+
+// Pointer interaction
+function handlePointer(e) {
+  const rect = cv.getBoundingClientRect();
+  const px = (e.clientX - rect.left) * (cv.width / rect.width);
+  const py = (e.clientY - rect.top) * (cv.height / rect.height);
+  if (mode === 'A') {
+    xA = pxToXA(px);
+    resetState();
+  } else {
+    let best = 0, bd = Infinity;
+    cornersB.forEach((p, i) => {
+      const d = Math.hypot(px - xToPxB(p[0]), py - yToPxB(p[1]));
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (bd < 45) { idxB = best; resetState(); }
+  }
+}
+cv.addEventListener('mousedown', e => { dragging = true; handlePointer(e); });
+cv.addEventListener('mousemove', e => { if (dragging && mode === 'A') handlePointer(e); });
+window.addEventListener('mouseup', () => dragging = false);
+
+$('tabA').onclick = () => {
+  mode = 'A'; $('tabA').classList.add('active'); $('tabB').classList.remove('active');
+  $('stepWrap').style.display = '';
+  $('hint').textContent = 'Drag the gold ball (or click anywhere along the curve) to set the start position, then press Step or Play.';
+  resetState();
+};
+$('tabB').onclick = () => {
+  mode = 'B'; $('tabB').classList.add('active'); $('tabA').classList.remove('active');
+  $('stepWrap').style.display = 'none';
+  $('hint').textContent = 'Click any corner of the convex LP polygon to set the starting extreme point, then press Step or Play.';
+  resetState();
+};
+$('stepSize').oninput = e => { stepA = +e.target.value; $('stepVal').textContent = stepA.toFixed(2); };
+$('step').onclick = () => { playing = false; $('play').innerHTML = '&#9654; Play'; stepOnce(); };
+$('play').onclick = () => {
+  if ((mode === 'A' && doneA) || (mode === 'B' && doneB)) resetState();
+  playing = !playing;
+  $('play').innerHTML = playing ? '&#10073;&#10073; Pause' : '&#9654; Play';
+  nextTick = performance.now();
+};
+$('reset').onclick = () => { if (mode === 'A') xA = 1.1; else idxB = 0; resetState(); };
+
+updateUI();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

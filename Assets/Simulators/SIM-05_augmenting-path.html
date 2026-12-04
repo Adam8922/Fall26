@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SIM-05 — Ford-Fulkerson Augmenting Path & Residual Animator</title>
+<style>
+  body { margin:0; background:#1e1f24; color:#dcdfe4; font:13.5px/1.45 system-ui,sans-serif; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#26282e; border-bottom:1px solid #3a3f47; }
+  button, select { background:#2c2f36; color:#dcdfe4; border:1px solid #3a3f47; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
+  button:hover { border-color:#e5c07b; }
+  label { display:inline-flex; align-items:center; gap:5px; color:#8b9199; font-size:12.5px; }
+  canvas { width:100%; display:block; }
+  table { border-collapse:collapse; margin:6px 12px; font-family:ui-monospace,monospace; font-size:12.5px; width:calc(100% - 24px); }
+  th, td { border:1px solid #3a3f47; padding:4px 9px; text-align:left; }
+  th { background:#26282e; color:#8b9199; }
+  #cut { padding:4px 12px 12px; color:#98c37b; font-family:ui-monospace,monospace; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="pre"></select>
+  <button id="play">&#9654; Start</button>
+  <button id="step">&#9197; Step</button>
+  <button id="reset">&#8635; Reset</button>
+  <label>Speed <input id="sp" type="range" min="0.5" max="4" step="0.25" value="1.5"></label>
+  <label><input id="showRes" type="checkbox" checked> Residual / Undirected Overlay</label>
+  <label id="uw" style="display:none">U <input id="U" type="range" min="1" max="1000" step="1" value="10"><span id="uVal">10</span></label>
+</div>
+<canvas id="cv" width="700" height="330"></canvas>
+<table id="tb">
+  <tr><th>Iteration</th><th>Augmenting Path</th><th>Bottleneck r</th><th>Flow v</th></tr>
+</table>
+<div id="cut"></div>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
+const P = {
+  lec: {
+    t: 'Lecture Ex.1 (needs backward edge)',
+    nodes: [['1', 60, 155], ['2', 225, 60], ['3', 435, 60], ['4', 225, 255], ['5', 435, 255], ['6', 625, 155]],
+    edges: [['1', '2', 2], ['1', '4', 3], ['2', '3', 2], ['2', '5', 3], ['4', '3', 1], ['3', '6', 5], ['5', '6', 4]],
+    order: ['1', '2', '3', '4', '5', '6'], s: '1', k: '6'
+  },
+  bad: {
+    t: 'Example 2: Bad-luck 2U trap',
+    nodes: [['s', 75, 155], ['a', 310, 60], ['b', 310, 255], ['t', 575, 155]],
+    edges: [['s', 'a', 10], ['s', 'b', 10], ['a', 'b', 1], ['a', 't', 10], ['b', 't', 10]],
+    order: ['s', 'a', 'b', 't'], s: 's', k: 't', script: 1
+  },
+  lab: {
+    t: 'Lab 5 Q2 (DFS order s,A,B,t)',
+    nodes: [['s', 75, 155], ['A', 310, 60], ['B', 310, 255], ['t', 575, 155]],
+    edges: [['s', 'A', 3], ['s', 'B', 2], ['A', 'B', 2], ['A', 't', 2], ['B', 't', 3]],
+    order: ['s', 'A', 'B', 't'], s: 's', k: 't'
+  },
+  sheet: {
+    t: 'Sheet 6 Q6 (ascending DFS)',
+    nodes: [['1', 55, 155], ['2', 220, 58], ['3', 220, 258], ['4', 440, 58], ['5', 440, 258], ['6', 625, 155]],
+    edges: [['1', '2', 8], ['1', '3', 10], ['3', '2', 3], ['2', '4', 2], ['2', '5', 7], ['3', '5', 12], ['5', '4', 4], ['4', '6', 10], ['5', '6', 8]],
+    order: ['1', '2', '3', '4', '5', '6'], s: '1', k: '6'
+  }
+};
+let key = 'lec', g, gi, pos, N, R0, augs = [], k = 0, anim = null, playing = false, next = 0, speed = 1.5, cut = null, R, tot = 0;
+
+function build() {
+  g = JSON.parse(JSON.stringify(P[key]));
+  if (key === 'bad') {
+    const U = +$('U').value; $('uVal').textContent = U;
+    g.edges.forEach(e => { if (e[2] !== 1) e[2] = U; });
+  }
+  gi = {}; pos = {}; g.nodes.forEach((n, i) => { gi[n[0]] = i; pos[i] = [n[1], n[2]]; }); N = g.nodes.length;
+  R0 = Array.from({ length: N }, () => Array(N).fill(0)); g.edges.forEach(e => R0[gi[e[0]]][gi[e[1]]] = e[2]);
+  R = R0.map(r => r.slice()); augs = []; let total = 0, it = 0;
+  const ok = p => { for (let i = 0; i + 1 < p.length; i++) if (R[p[i]][p[i + 1]] <= 0) return false; return true; };
+  function dfs() {
+    const ord = g.order.map(n => gi[n]), s = gi[g.s], t = gi[g.k], vis = Array(N).fill(false), path = [];
+    function rec(u) {
+      vis[u] = true; path.push(u); if (u === t) return true;
+      for (const v of ord) if (!vis[v] && R[u][v] > 0 && rec(v)) return true;
+      path.pop(); return false;
+    }
+    return rec(s) ? path.slice() : null;
+  }
+  for (let guard = 0; guard < 2500; guard++) {
+    let p = null;
+    if (g.script) { const c = [['s', 'a', 'b', 't'], ['s', 'b', 'a', 't']][it % 2].map(n => gi[n]); if (ok(c)) p = c; }
+    if (!p) p = dfs();
+    if (!p) break;
+    let d = Infinity; for (let i = 0; i + 1 < p.length; i++) d = Math.min(d, R[p[i]][p[i + 1]]);
+    for (let i = 0; i + 1 < p.length; i++) { const u = p[i], v = p[i + 1]; R[u][v] -= d; R[v][u] += d; }
+    total += d; it++; augs.push({ path: p, d, R: R.map(r => r.slice()), total });
+  }
+  const s = gi[g.s], seen = Array(N).fill(false), q = [s]; seen[s] = true;
+  while (q.length) { const u = q.pop(); for (let v = 0; v < N; v++) if (!seen[v] && R[u][v] > 0) { seen[v] = true; q.push(v); } }
+  const ce = []; let cap = 0;
+  g.edges.forEach(e => { const a = gi[e[0]], b = gi[e[1]]; if (seen[a] && !seen[b]) { ce.push(e); cap += e[2]; } });
+  cut = { S: seen, edges: ce, cap };
+  k = 0; anim = null; playing = false; tot = 0; R = R0.map(r => r.slice());
+  $('tb').innerHTML = '<tr><th>Iteration</th><th>Augmenting Path</th><th>Bottleneck r</th><th>Flow v</th></tr>';
+  $('cut').textContent = ''; $('play').innerHTML = '&#9654; Start'; $('uw').style.display = key === 'bad' ? '' : 'none';
+}
+
+function nm(i) { return g.nodes[i][0]; }
+function isOrig(u, v) { return g.edges.some(e => gi[e[0]] === u && gi[e[1]] === v); }
+function inPath(p, u, v) { if (!p) return false; for (let i = 0; i + 1 < p.length; i++) if (p[i] === u && p[i + 1] === v) return true; return false; }
+function trim(p, t, d) { const dx = t[0] - p[0], dy = t[1] - p[1], L = Math.hypot(dx, dy) || 1; return [p[0] + dx / L * d, p[1] + dy / L * d]; }
+function geo(a, b, back) {
+  const A = pos[a], B = pos[b], r = 21, dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  if (!back) return { p0: [A[0] + ux * r, A[1] + uy * r], p1: [B[0] - ux * r, B[1] - uy * r], c: null };
+  const c = [(A[0] + B[0]) / 2 - uy * 36, (A[1] + B[1]) / 2 + ux * 36];
+  return { p0: trim(B, c, r), p1: trim(A, c, r), c };
+}
+function pt(G, t) {
+  if (!G.c) return [G.p0[0] + (G.p1[0] - G.p0[0]) * t, G.p0[1] + (G.p1[1] - G.p0[1]) * t];
+  const m = 1 - t;
+  return [m * m * G.p0[0] + 2 * m * t * G.c[0] + t * t * G.p1[0], m * m * G.p0[1] + 2 * m * t * G.c[1] + t * t * G.p1[1]];
+}
+function arrow(G, col, w, dash) {
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash ? [5, 4] : []);
+  ctx.beginPath(); ctx.moveTo(G.p0[0], G.p0[1]);
+  if (G.c) ctx.quadraticCurveTo(G.c[0], G.c[1], G.p1[0], G.p1[1]); else ctx.lineTo(G.p1[0], G.p1[1]);
+  ctx.stroke();
+  const d = G.c ? [G.p1[0] - G.c[0], G.p1[1] - G.c[1]] : [G.p1[0] - G.p0[0], G.p1[1] - G.p0[1]], L = Math.hypot(d[0], d[1]) || 1, ux = d[0] / L, uy = d[1] / L;
+  ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(G.p1[0], G.p1[1]);
+  ctx.lineTo(G.p1[0] - ux * 10 - uy * 5, G.p1[1] - uy * 10 + ux * 5);
+  ctx.lineTo(G.p1[0] - ux * 10 + uy * 5, G.p1[1] - uy * 10 - ux * 5);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function lab(G, t, txt, col, off) {
+  const p = pt(G, t); ctx.fillStyle = col; ctx.font = '11.5px ui-monospace,monospace'; ctx.textAlign = 'center';
+  ctx.fillText(txt, p[0], p[1] + (off || 0));
+}
+function commit() {
+  const a = augs[k]; R = a.R; tot = a.total; k++; anim = null; next = performance.now() + 200 / speed;
+  if ($('tb').rows.length <= 25) {
+    const tr = $('tb').insertRow(-1);
+    tr.innerHTML = '<td>' + k + '</td><td>' + a.path.map(nm).join(' &rarr; ') + '</td><td>' + a.d + '</td><td>' + a.total + '</td>';
+  }
+  if (k === augs.length) {
+    playing = false; $('play').innerHTML = '&#9654; Start';
+    $('cut').textContent = 'NO augmenting path left. Max flow = ' + tot + ' = min cut {' + [...Array(N).keys()].filter(i => cut.S[i]).map(nm).join(',') + '} capacity ' + cut.cap + ' [' + cut.edges.map(e => e[0] + '->' + e[1] + '(' + e[2] + ')').join(' + ') + ']';
+  }
+}
+
+function draw() {
+  const now = performance.now();
+  if (anim && now - anim.t0 >= anim.dur) commit();
+  if (playing && !anim && now >= next && k < augs.length) { const a = augs[k]; anim = { path: a.path, d: a.d, t0: now, dur: Math.max(120, 1100 / speed) }; }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const done = k === augs.length && !anim;
+  const showRes = $('showRes').checked;
+
+  for (const e of g.edges) {
+    const a = gi[e[0]], b = gi[e[1]], f = e[2] - R[a][b];
+    const on = anim && inPath(anim.path, a, b), iscut = done && cut.S[a] && !cut.S[b];
+    const G = geo(a, b, false);
+    arrow(G, iscut ? '#e06c75' : on ? '#98c379' : '#6b7280', iscut ? 4 : on ? 4 : 2, false);
+    lab(G, 0.5, f + '/' + e[2], f === e[2] ? '#98c379' : '#dcdfe4', -9);
+    if (showRes && f > 0) {
+      const Gb = geo(a, b, true), onb = anim && inPath(anim.path, b, a) && !isOrig(b, a);
+      arrow(Gb, onb ? '#e06c75' : '#e5c07b', onb ? 4 : 1.5, true);
+      lab(Gb, 0.5, '\u21a9' + f, onb ? '#e06c75' : '#e5c07b', 4);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const p = pos[i], onp = anim && anim.path.includes(i);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 21, 0, 7); ctx.fillStyle = '#2c2f36'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = done && cut.S[i] ? '#61afef' : onp ? '#98c379' : '#8b9199'; ctx.stroke();
+    ctx.fillStyle = '#dcdfe4'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm(i), p[0], p[1]);
+  }
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = '#e5c07b'; ctx.font = '13px system-ui';
+  ctx.fillText(g.t + '   |   flow v = ' + tot + '   |   iterations = ' + k + '/' + augs.length, 12, 18);
+  ctx.fillStyle = '#8b9199'; ctx.font = '11.5px system-ui';
+  ctx.fillText('green = forward augmenting edge   red dashed = backward residual edge   labels = x/u', 12, 318);
+  if (anim) {
+    const segs = anim.path.length - 1, s = Math.min(0.9999, Math.min(1, (now - anim.t0) / anim.dur)) * segs, i = Math.floor(s), lt = s - i;
+    const u = anim.path[i], v = anim.path[i + 1], G = isOrig(u, v) ? geo(u, v, false) : geo(v, u, true), p = pt(G, lt);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, 7); ctx.fillStyle = '#e5c07b'; ctx.fill();
+    ctx.fillStyle = '#1e1f24'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+' + anim.d, p[0], p[1]); ctx.textBaseline = 'alphabetic';
+  }
+  requestAnimationFrame(draw);
+}
+
+Object.keys(P).forEach(k2 => { const o = document.createElement('option'); o.value = k2; o.textContent = P[k2].t; $('pre').appendChild(o); });
+$('pre').onchange = e => { key = e.target.value; build(); };
+$('play').onclick = () => { if (k === augs.length) build(); playing = !playing; $('play').innerHTML = playing ? '&#10073;&#10073; Pause' : '&#9654; Start'; next = performance.now(); };
+$('step').onclick = () => { playing = false; $('play').innerHTML = '&#9654; Start'; if (!anim && k < augs.length) { const a = augs[k]; anim = { path: a.path, d: a.d, t0: performance.now(), dur: 1100 / speed }; } };
+$('reset').onclick = build;
+$('U').oninput = build;
+$('sp').oninput = e => speed = +e.target.value;
+build();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

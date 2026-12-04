@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SIM-07 — Simplex Tableau & Extreme-Point Walker</title>
+<style>
+  body { margin:0; background:#1e1f24; color:#dcdfe4; font:13.5px/1.45 system-ui,sans-serif; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#26282e; border-bottom:1px solid #3a3f47; }
+  button, select { background:#2c2f36; color:#dcdfe4; border:1px solid #3a3f47; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
+  button:hover { border-color:#e5c07b; }
+  label { display:inline-flex; align-items:center; gap:5px; color:#8b9199; font-size:12.5px; }
+  .split { display:flex; flex-wrap:wrap; gap:12px; padding:10px 12px; align-items:flex-start; }
+  .left { flex:1 1 360px; min-width:310px; }
+  .right { flex:1 1 360px; min-width:310px; }
+  table.t { border-collapse:collapse; width:100%; font-family:ui-monospace,monospace; font-size:13px; }
+  table.t th, table.t td { border:1px solid #3a3f47; padding:5px 8px; text-align:center; }
+  table.t th { background:#26282e; color:#8b9199; }
+  td.pc { background:#3a3520; }
+  tr.pr td { background:#22331f; }
+  td.pv { background:#e5c07b; color:#1e1f24; font-weight:700; }
+  tr.z td { border-top:2px solid #61afef; }
+  #msg { padding:8px 2px; color:#e5c07b; min-height:36px; font-size:13px; }
+  canvas { width:100%; display:block; background:#1a1b20; border:1px solid #3a3f47; border-radius:6px; }
+  #log { padding:8px 2px; color:#8b9199; font-family:ui-monospace,monospace; font-size:11.5px; white-space:pre-wrap; max-height:150px; overflow-y:auto; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="pre"></select>
+  <button id="play">&#9654; Start</button>
+  <button id="step">&#9197; Step</button>
+  <button id="reset">&#8635; Reset</button>
+  <label>Speed <input id="sp" type="range" min="0.5" max="3" step="0.25" value="1"></label>
+</div>
+<div class="split">
+  <div class="left">
+    <div id="tab"></div>
+    <div id="msg"></div>
+    <div id="log"></div>
+  </div>
+  <div class="right">
+    <canvas id="cv" width="480" height="330"></canvas>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a || 1; };
+const F = (n, d = 1) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return { n: n / g, d: d / g }; };
+const ad = (a, b) => F(a.n * b.d + b.n * a.d, a.d * b.d), sb = (a, b) => ad(a, F(-b.n, b.d)), ml = (a, b) => F(a.n * b.n, a.d * b.d), dv = (a, b) => F(a.n * b.d, a.d * b.n), V = a => a.n / a.d, S = a => a.d === 1 ? '' + a.n : a.n + '/' + a.d;
+
+const PR = {
+  lec: { n: 'Lecture: max 3x+5y, x+y<=4, x+3y<=6', c: [3, 5], rows: [[1, 1, 1, 4], [1, 3, 1, 6]] },
+  s1:  { n: 'Sheet Q1: max 4x+6y, 2x+y<=8, x+2y<=10', c: [4, 6], rows: [[2, 1, 1, 8], [1, 2, 1, 10]] },
+  s3:  { n: 'Sheet Q3: max 2x+3y, x+y<=4, 2x+y<=5', c: [2, 3], rows: [[1, 1, 1, 4], [2, 1, 1, 5]] },
+  s4:  { n: 'Sheet Q4: max x+y, x-y>=2 (UNBOUNDED)', c: [1, 1], rows: [[1, -1, -1, 2]] },
+  ex:  { n: 'Extra: max 5x+4y, 6x+4y<=24, x+2y<=6', c: [5, 4], rows: [[6, 4, 1, 24], [1, 2, 1, 6]] }
+};
+let cols, T, basis, m, frames = [], k = 0, playing = false, speed = 1, next = 0, cons, c, cur = [0, 0], from = [0, 0], t0 = 0, BX = 8, BY = 8, poly = [];
+
+function cp(M) { return M.map(r => r.map(o => F(o.n, o.d))); }
+function bfs() {
+  let x = 0, y = 0;
+  for (let i = 0; i < m; i++) { const v = V(T[i][cols.length]); if (basis[i] === 'x') x = v; if (basis[i] === 'y') y = v; }
+  return [x, y, V(T[m][cols.length])];
+}
+function clip(P, a, b, r) {
+  const o = [];
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], fp = a * p[0] + b * p[1] - r, fq = a * q[0] + b * q[1] - r;
+    if (fp <= 1e-9) o.push(p);
+    if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) { const t = fp / (fp - fq); o.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
+  }
+  return o;
+}
+
+function build(key) {
+  const p = PR[key]; c = p.c; cons = p.rows.map(r => ({ a: r[0] * r[2], b: r[1] * r[2], r: r[3] * r[2], raw: r })); m = cons.length;
+  const slackNames = m === 2 ? ['u', 'v'] : Array.from({ length: m }, (_, i) => 's' + (i + 1));
+  cols = ['x', 'y', ...slackNames];
+  T = []; basis = [];
+  for (let i = 0; i < m; i++) {
+    const r = p.rows[i], row = [F(r[0]), F(r[1])];
+    for (let j = 0; j < m; j++) row.push(F(j === i ? r[2] : 0));
+    row.push(F(r[3])); T.push(row); basis.push(r[2] > 0 ? slackNames[i] : 'x');
+  }
+  const z = [F(-c[0]), F(-c[1])]; for (let j = 0; j <= m; j++) z.push(F(0)); T.push(z);
+  for (let i = 0; i < m; i++) {
+    const j = cols.indexOf(basis[i]), f = T[m][j];
+    if (f.n) for (let q = 0; q <= cols.length; q++) T[m][q] = sb(T[m][q], ml(f, T[i][q]));
+  }
+  frames = [];
+  const snap = (kind, msg, hl, th) => { const b = bfs(); frames.push({ T: cp(T), basis: basis.slice(), kind, msg, hl: hl || {}, th: th || [], p: [b[0], b[1]], z: b[2] }); };
+  snap('init', 'Tableau 0 (Initial). Basic: ' + basis.join(', ') + ' (nonbasic = 0). z = ' + V(T[m][cols.length]));
+  for (let guard = 0; guard < 30; guard++) {
+    let ej = -1, best = -1e-9;
+    for (let j = 0; j < cols.length; j++) if (V(T[m][j]) < best) { best = V(T[m][j]); ej = j; }
+    if (ej < 0) { snap('opt', 'All Obj-row entries >= 0 -> OPTIMAL! x=' + bfs()[0] + ', y=' + bfs()[1] + ', z=' + bfs()[2]); break; }
+    const th = []; let li = -1, bt = Infinity;
+    for (let i = 0; i < m; i++) {
+      if (V(T[i][ej]) > 1e-9) { const t = dv(T[i][cols.length], T[i][ej]); th[i] = S(t); if (V(t) < bt - 1e-9) { bt = V(t); li = i; } }
+      else th[i] = '\u2014';
+    }
+    if (li < 0) { snap('unb', cols[ej] + ' enters, but NO positive entry in pivot column -> UNBOUNDED', { col: ej }, th); break; }
+    snap('sel', cols[ej] + ' enters (most negative ' + S(T[m][ej]) + '). \u03b8: ' + th.map((v, i) => basis[i] + '=' + v).join(', ') + ' -> ' + basis[li] + ' leaves. Pivot = ' + S(T[li][ej]), { col: ej, row: li }, th);
+    const pv = T[li][ej]; for (let q = 0; q <= cols.length; q++) T[li][q] = dv(T[li][q], pv);
+    for (let i = 0; i <= m; i++) if (i !== li) { const f = T[i][ej]; if (f.n) for (let q = 0; q <= cols.length; q++) T[i][q] = sb(T[i][q], ml(f, T[li][q])); }
+    basis[li] = cols[ej];
+    snap('aft', 'Pivot complete -> new BFS (' + bfs()[0] + ', ' + bfs()[1] + '), z = ' + bfs()[2]);
+  }
+  let mx = 4, my = 4; cons.forEach(o => { if (o.a > 0) mx = Math.max(mx, o.r / o.a); if (o.b > 0) my = Math.max(my, o.r / o.b); });
+  frames.forEach(f => { mx = Math.max(mx, f.p[0]); my = Math.max(my, f.p[1]); });
+  BX = Math.ceil(mx * 1.3 + 1); BY = Math.ceil(my * 1.3 + 1);
+  poly = [[0, 0], [BX, 0], [BX, BY], [0, BY]]; cons.forEach(o => poly = clip(poly, o.a, o.b, o.r));
+  k = 0; cur = frames[0].p.slice(); from = cur.slice(); t0 = performance.now(); playing = false; $('play').innerHTML = '&#9654; Start'; render();
+}
+
+function render() {
+  const f = frames[k], n = cols.length;
+  let h = '<table class="t"><tr><th>Basic</th>' + cols.map(c2 => '<th>' + c2 + '</th>').join('') + '<th>RHS</th><th>&theta;-ratio</th></tr>';
+  for (let i = 0; i < m; i++) {
+    h += '<tr class="' + (f.hl.row === i ? 'pr' : '') + '"><td>' + f.basis[i] + '</td>';
+    for (let j = 0; j < n; j++) h += '<td class="' + (f.hl.col === j ? 'pc ' : '') + (f.hl.row === i && f.hl.col === j ? 'pv' : '') + '">' + S(f.T[i][j]) + '</td>';
+    h += '<td>' + S(f.T[i][n]) + '</td><td>' + (f.th[i] || '') + '</td></tr>';
+  }
+  h += '<tr class="z"><td>Obj</td>';
+  for (let j = 0; j < n; j++) h += '<td class="' + (f.hl.col === j ? 'pc' : '') + '">' + S(f.T[m][j]) + '</td>';
+  h += '<td>' + S(f.T[m][n]) + '</td><td></td></tr></table>';
+  $('tab').innerHTML = h;
+  $('msg').innerHTML = '<b>Step ' + (k + 1) + '/' + frames.length + ':</b> ' + f.msg + (f.kind === 'unb' ? ' &#9888;' : '') + (f.kind === 'opt' ? ' &#10004;' : '');
+  $('log').textContent = frames.slice(0, k + 1).map((x, i) => (i + 1) + '. ' + x.msg).join('\n');
+}
+
+function X(x) { return 48 + x * (cv.width - 75) / BX; }
+function Y(y) { return cv.height - 38 - y * (cv.height - 62) / BY; }
+
+function draw() {
+  const now = performance.now();
+  if (playing && now >= next) {
+    if (k < frames.length - 1) { set(k + 1); next = now + 1400 / speed; }
+    else { playing = false; $('play').innerHTML = '&#9654; Start'; }
+  }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i <= BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 14); }
+  for (let i = 0; i <= BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 12, Y(i) + 4); }
+  ctx.strokeStyle = '#8b9199'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+  if (poly.length > 2) {
+    ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
+    ctx.fillStyle = 'rgba(97,175,239,.16)'; ctx.fill(); ctx.strokeStyle = '#61afef'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  const pts = []; for (let i = 0; i <= k; i++) { const p = frames[i].p; if (!pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9)) pts.push(p); }
+  ctx.strokeStyle = '#e5c07b'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.setLineDash([]);
+  pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#e5c07b'; ctx.fill(); });
+
+  const t = Math.min(1, (now - t0) / 500), px = from[0] + (cur[0] - from[0]) * t, py = from[1] + (cur[1] - from[1]) * t;
+  ctx.beginPath(); ctx.arc(X(px), Y(py), 8 + 2 * Math.sin(now / 220), 0, 7); ctx.fillStyle = '#98c379'; ctx.fill();
+  ctx.fillStyle = '#dcdfe4'; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'left';
+  ctx.fillText('BFS (' + (+px.toFixed(2)) + ', ' + (+py.toFixed(2)) + ')  z = ' + frames[k].z, X(0) + 6, Y(0) + 28);
+  if (frames[k].kind === 'unb') {
+    ctx.strokeStyle = '#e06c75'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(BX * 0.95), Y(BY * 0.9)); ctx.stroke();
+    ctx.fillStyle = '#e06c75'; ctx.font = 'bold 13px system-ui'; ctx.fillText('UNBOUNDED', X(BX * 0.45), Y(BY * 0.75));
+  }
+  if (frames[k].kind === 'opt') { ctx.fillStyle = '#98c379'; ctx.font = 'bold 12.5px system-ui'; ctx.fillText('OPTIMAL', X(px) + 12, Y(py) - 8); }
+  requestAnimationFrame(draw);
+}
+
+function set(i) { from = cur.slice(); k = i; cur = frames[k].p.slice(); t0 = performance.now(); render(); }
+Object.keys(PR).forEach(k2 => { const o = document.createElement('option'); o.value = k2; o.textContent = PR[k2].n; $('pre').appendChild(o); });
+$('pre').onchange = e => build(e.target.value);
+$('play').onclick = () => { if (k === frames.length - 1) set(0); playing = !playing; $('play').innerHTML = playing ? '&#10073;&#10073; Pause' : '&#9654; Start'; next = performance.now(); };
+$('step').onclick = () => { playing = false; $('play').innerHTML = '&#9654; Start'; if (k < frames.length - 1) set(k + 1); };
+$('reset').onclick = () => build($('pre').value);
+$('sp').oninput = e => speed = +e.target.value;
+build('lec');
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

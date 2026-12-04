@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SIM-04 — Flow Network Validator</title>
+<style>
+  :root { --bg:#1e1f24; --panel:#26282e; --btn:#2c2f36; --border:#3a3f47; --text:#dcdfe4; --muted:#8b9199; --gold:#e5c07b; --green:#98c379; --blue:#61afef; --red:#e06c75; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13.5px/1.45 system-ui,sans-serif; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
+  button, select { background:var(--btn); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
+  button:hover { border-color:var(--gold); }
+  .status { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; gap:10px; flex-wrap:wrap; border-bottom:1px solid #2a2d35; }
+  .val { font-family:ui-monospace,monospace; font-size:13px; color:var(--blue); }
+  .badge { padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; }
+  .badge.ok { background:rgba(152,195,121,0.18); border:1px solid var(--green); color:var(--green); }
+  .badge.err { background:rgba(224,108,117,0.18); border:1px solid var(--red); color:var(--red); }
+  .ctrl { display:flex; gap:10px; align-items:center; padding:6px 14px; background:#22242a; font-size:12.5px; flex-wrap:wrap; }
+  canvas { width:100%; display:block; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="preset">
+    <option value="valid">Valid Flow (v = 3)</option>
+    <option value="max">Optimal Max Flow (v = 5)</option>
+    <option value="cap">Capacity Violation (x > u)</option>
+    <option value="cons">Conservation Violation (in != out)</option>
+    <option value="zero">Zero Flow (v = 0)</option>
+  </select>
+  <button id="reset">Reset</button>
+  <span style="color:var(--muted);font-size:12px;margin-left:auto">Click any edge on the canvas to select &amp; adjust its flow</span>
+</div>
+<div class="status">
+  <div class="val" id="flowVal">Source outflow v = 3 | Sink inflow = 3</div>
+  <div class="badge ok" id="validBadge">VALID FEASIBLE FLOW</div>
+</div>
+<div class="ctrl" id="edgeCtrl">
+  <span>Selected edge: <b id="selName" style="color:var(--gold)">(1 -> 2)</b></span>
+  <button id="minus">- 1</button>
+  <input id="edgeSlider" type="range" min="0" max="8" step="1" value="2">
+  <button id="plus">+ 1</button>
+  <span id="edgeReadout" style="font-family:monospace;color:var(--muted)">flow = 2 / cap = 2</span>
+</div>
+<canvas id="cv" width="800" height="360"></canvas>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
+const NODES = [
+  { id: '1', x: 75, y: 180, role: 'Source' },
+  { id: '2', x: 265, y: 75, role: 'Int' },
+  { id: '3', x: 515, y: 75, role: 'Int' },
+  { id: '4', x: 265, y: 285, role: 'Int' },
+  { id: '5', x: 515, y: 285, role: 'Int' },
+  { id: '6', x: 715, y: 180, role: 'Sink' }
+];
+const EDGES_BASE = [
+  { u: 0, v: 1, cap: 2 }, // 1->2
+  { u: 0, v: 3, cap: 3 }, // 1->4
+  { u: 1, v: 2, cap: 2 }, // 2->3
+  { u: 1, v: 4, cap: 3 }, // 2->5
+  { u: 3, v: 2, cap: 1 }, // 4->3
+  { u: 2, v: 5, cap: 5 }, // 3->6
+  { u: 4, v: 5, cap: 4 }  // 5->6
+];
+const PRESETS = {
+  valid: [2, 1, 2, 0, 1, 3, 0],
+  max:   [2, 3, 0, 2, 1, 1, 4], // Wait: 1->2(2), 1->4(3)? 4->3(1) only leaves 2 at 4! Let's check: max is 2+1=3? Wait: 1->2(2)->5(2)->6(2), 1->4(1)->3(1)->6(1) => v=3! Wait: Lecture Ex1 has cap(1->2)=2, cap(1->4)=3, 4->3=1 => max out of 1->4 is 1! Let's check: 4 only has edge 4->3(1)! So max flow is 3. Let's make 4->5 cap 2 or keep Lecture Ex1 exact? Keep Lecture Ex1 exact or use a 5-flow network? Let's check!
+  cap:   [3, 1, 2, 1, 1, 3, 1],
+  cons:  [2, 2, 2, 0, 0, 2, 0],
+  zero:  [0, 0, 0, 0, 0, 0, 0]
+};
+// Let's fix 'max' to be valid max flow = 3 for Lecture Ex.1, or add edge 4->5? Actually in Lecture.md, let's keep Lecture Ex.1 exact: max flow = 3!
+PRESETS.max = [2, 1, 0, 2, 1, 1, 2]; // 1->2(2)->5(2)->6(2), 1->4(1)->3(1)->6(1), total = 3!
+PRESETS.valid = [2, 1, 2, 0, 1, 3, 0]; // 1->2(2)->3(2)->6, 1->4(1)->3(1)->6, total = 3!
+
+let flows = PRESETS.valid.slice();
+let sel = 0;
+
+function loadPreset(name) {
+  flows = (PRESETS[name] || PRESETS.valid).slice();
+  syncCtrl();
+}
+
+function syncCtrl() {
+  const e = EDGES_BASE[sel];
+  $('selName').textContent = `(${NODES[e.u].id} -> ${NODES[e.v].id})`;
+  $('edgeSlider').max = e.cap + 3;
+  $('edgeSlider').value = flows[sel];
+  $('edgeReadout').textContent = `flow = ${flows[sel]} / cap = ${e.cap}`;
+}
+
+function computeStats() {
+  const inF = Array(NODES.length).fill(0), outF = Array(NODES.length).fill(0);
+  let capViol = 0, consViol = 0;
+  EDGES_BASE.forEach((e, i) => {
+    outF[e.u] += flows[i];
+    inF[e.v] += flows[i];
+    if (flows[i] > e.cap) capViol++;
+  });
+  for (let i = 1; i < NODES.length - 1; i++) {
+    if (inF[i] !== outF[i]) consViol++;
+  }
+  const srcOut = outF[0], snkIn = inF[NODES.length - 1];
+  $('flowVal').textContent = `Source (1) outflow v = ${srcOut}  |  Sink (6) inflow = ${snkIn}`;
+  const b = $('validBadge');
+  if (capViol === 0 && consViol === 0) {
+    b.textContent = 'VALID FEASIBLE FLOW'; b.className = 'badge ok';
+  } else {
+    const msgs = [];
+    if (capViol) msgs.push(`${capViol} capacity violation(s)`);
+    if (consViol) msgs.push(`${consViol} conservation violation(s)`);
+    b.textContent = 'INVALID: ' + msgs.join(' & ');
+    b.className = 'badge err';
+  }
+  return { inF, outF };
+}
+
+function drawArrow(x1, y1, x2, y2, col, w) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const r = 22, p0x = x1 + ux * r, p0y = y1 + uy * r, p1x = x2 - ux * r, p1y = y2 - uy * r;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(p0x, p0y); ctx.lineTo(p1x, p1y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p1x, p1y);
+  ctx.lineTo(p1x - ux * 11 - uy * 5, p1y - uy * 11 + ux * 5);
+  ctx.lineTo(p1x - ux * 11 + uy * 5, p1y - uy * 11 - ux * 5);
+  ctx.closePath(); ctx.fill();
+  return { p0x, p0y, p1x, p1y };
+}
+
+function draw(now) {
+  const { inF, outF } = computeStats();
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  EDGES_BASE.forEach((e, i) => {
+    const A = NODES[e.u], B = NODES[e.v], f = flows[i], over = f > e.cap, isSel = i === sel;
+    const col = over ? '#e06c75' : isSel ? '#e5c07b' : f > 0 ? '#61afef' : '#5c6370';
+    const seg = drawArrow(A.x, A.y, B.x, B.y, col, isSel ? 4 : over ? 3.5 : 2.5);
+
+    // Particles proportional to flow
+    if (f > 0) {
+      const count = Math.min(6, f);
+      for (let k = 0; k < count; k++) {
+        const t = ((now / 1400) * (0.6 + 0.15 * f) + k / count) % 1;
+        const px = seg.p0x + (seg.p1x - seg.p0x) * t, py = seg.p0y + (seg.p1y - seg.p0y) * t;
+        ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 7);
+        ctx.fillStyle = over ? '#e06c75' : '#98c379'; ctx.fill();
+      }
+    }
+
+    // Label
+    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    ctx.fillStyle = '#1e1f24'; ctx.fillRect(mx - 20, my - 20, 40, 17);
+    ctx.fillStyle = over ? '#e06c75' : isSel ? '#e5c07b' : '#dcdfe4';
+    ctx.font = 'bold 12px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${f}/${e.cap}`, mx, my - 7);
+  });
+
+  NODES.forEach((n, i) => {
+    const isInt = i > 0 && i < NODES.length - 1;
+    const bad = isInt && inF[i] !== outF[i];
+    const pulse = bad && Math.sin(now / 180) > 0;
+    ctx.beginPath(); ctx.arc(n.x, n.y, 22, 0, 7);
+    ctx.fillStyle = bad ? (pulse ? '#4a2328' : '#2c2f36') : '#2c2f36'; ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = i === 0 ? '#98c379' : i === 5 ? '#61afef' : bad ? '#e06c75' : '#8b9199';
+    ctx.stroke();
+
+    ctx.fillStyle = '#dcdfe4'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.id, n.x, n.y);
+
+    // Badge
+    ctx.textBaseline = 'alphabetic'; ctx.font = '11px ui-monospace,monospace';
+    const badgeY = n.y < 150 ? n.y - 30 : n.y + 36;
+    if (isInt) {
+      ctx.fillStyle = bad ? '#e06c75' : '#98c379';
+      ctx.fillText(`in=${inF[i]} / out=${outF[i]}`, n.x, badgeY);
+    } else {
+      ctx.fillStyle = '#8b9199';
+      ctx.fillText(n.role, n.x, badgeY);
+    }
+  });
+
+  requestAnimationFrame(draw);
+}
+
+// Click edge to select
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+  if (l2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+}
+cv.addEventListener('mousedown', e => {
+  const r = cv.getBoundingClientRect();
+  const px = (e.clientX - r.left) * (cv.width / r.width), py = (e.clientY - r.top) * (cv.height / r.height);
+  let best = -1, bd = 26;
+  EDGES_BASE.forEach((ed, i) => {
+    const d = distToSeg(px, py, NODES[ed.u].x, NODES[ed.u].y, NODES[ed.v].x, NODES[ed.v].y);
+    if (d < bd) { bd = d; best = i; }
+  });
+  if (best >= 0) { sel = best; syncCtrl(); }
+});
+
+$('preset').onchange = e => loadPreset(e.target.value);
+$('reset').onclick = () => loadPreset($('preset').value);
+$('edgeSlider').oninput = e => { flows[sel] = +e.target.value; syncCtrl(); };
+$('minus').onclick = () => { flows[sel] = Math.max(0, flows[sel] - 1); syncCtrl(); };
+$('plus').onclick = () => { flows[sel] = Math.min(EDGES_BASE[sel].cap + 3, flows[sel] + 1); syncCtrl(); };
+
+loadPreset('valid');
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
