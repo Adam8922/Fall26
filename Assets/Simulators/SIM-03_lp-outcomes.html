@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-03 — LP Outcomes Lab</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <style>
   :root{
-    --bg:#000000; --card:#000000; --inner:#0a0a0a; --chip:#161616; --chip-h:#242424; --line:#222222;
+    --bg:#000000; --card:#000000; --inner:#121214; --chip:#161616; --chip-h:#242424; --line:#222222;
     --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8;
     --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92; --orange:#e5b078;
     --r:16px;
   }
-  .formula{white-space:nowrap}
+  .m{font-family:"STIX Two Text","Latin Modern Roman","Cambria Math",Cambria,"Noto Serif","Times New Roman",serif;font-size:1.12em;white-space:nowrap}
+  .m i{font-style:italic;padding-right:.04em}
+  .m .op{margin:0 .24em}.m .cm{margin-right:.22em}.m .sp{display:inline-block;width:.5em}
   .katex-mathml{display:none!important}
-  .katex{white-space:nowrap;text-indent:0}
+  .katex{white-space:nowrap;text-indent:0;font-size:1.05em}
+  .formula{white-space:nowrap}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;padding:10px;background:#000;color:var(--text);
     font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
@@ -32,7 +33,6 @@
   button.active{background:var(--accent);color:#18181a;font-weight:600}
   .panel{background:var(--inner);border:none;border-radius:var(--r);padding:12px 14px}
   .formula{font-size:16px;color:var(--text);overflow-x:auto;overflow-y:hidden;padding:2px 0}
-  .formula .katex{font-size:1.05em}
   .badge{display:inline-block;margin-top:10px;padding:7px 14px;border-radius:999px;
     font-weight:600;font-size:13px;line-height:1.4;border:none}
   .badge.finite{color:var(--green);background:#9fd19a14}
@@ -74,36 +74,58 @@
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i);
 const FONT='Inter,-apple-system,system-ui,sans-serif';
 
-// Render text with inline $...$ as KaTeX (falls back to plain text if KaTeX is unavailable)
+// Tiny built-in LaTeX renderer (no external files needed)
+const SYM={'\\le':'≤','\\ge':'≥','\\to':'→','\\infty':'∞','\\max':'max','\\min':'min'};
+function mini(src){
+  const re=/\\text\{([^}]*)\}|\\[a-zA-Z]+|\\;|\\quad|\d+(?:\.\d+)?|[a-zA-Z]|[^\s]/g;
+  let out='',prevOp=true,m;
+  while((m=re.exec(src))){
+    const t=m[0];
+    if(m[1]!==undefined){out+=m[1];prevOp=false;continue}
+    if(t==='\\;'||t==='\\quad'){out+='<span class="sp"></span>';continue}
+    if(SYM[t]){
+      if(t==='\\max'||t==='\\min'){out+=SYM[t]+'<span class="sp" style="width:.25em"></span>';prevOp=true}
+      else if(t==='\\infty'){out+='∞';prevOp=false}
+      else{out+='<span class="op">'+SYM[t]+'</span>';prevOp=true}
+      continue}
+    if(/^\d/.test(t)){out+=t;prevOp=false;continue}
+    if(/^[a-zA-Z]$/.test(t)){out+='<i>'+t+'</i>';prevOp=false;continue}
+    if(t==='='){out+='<span class="op">=</span>';prevOp=true;continue}
+    if(t==='+'||t==='-'){const g=t==='-'?'−':'+';out+=prevOp?g:'<span class="op">'+g+'</span>';prevOp=true;continue}
+    if(t===','){out+='<span class="cm">,</span>';prevOp=true;continue}
+    if(t==='('){out+=t;prevOp=true;continue}
+    out+=t;prevOp=false;
+  }
+  return out;
+}
 function rich(el,str){
   el.innerHTML='';
   str.split('$').forEach((part,i)=>{
     if(i%2===0){el.appendChild(document.createTextNode(part));return}
     const s=document.createElement('span');
-    try{ if(!window.katex) throw 0; katex.render(part,s,{throwOnError:false,output:'html'}); }
-    catch(e){ s.textContent=part; }
-    el.appendChild(s);
+    if(window.katex){try{katex.render(part,s,{throwOnError:false,output:'html'});el.appendChild(s);return}catch(e){}}
+    s.className='m';s.innerHTML=mini(part);el.appendChild(s);
   });
 }
 
 const CASES=[
  {id:0,tab:'1 · Unique',cls:'finite',badge:'Finite unique optimum: $(3,1)$, $z=14$',
-  tex:'$\\max z=3x+5y$ s.t. $x+y\\le4,\\; x+3y\\le6,\\; x,y\\ge0$',
+  tex:'$\\max z=3x+5y\\;\\text{s.t.}\\; x+y\\le4,\\; x+3y\\le6,\\; x,y\\ge0$',
   c:[3,5],cs:[{a:1,b:1,r:4},{a:1,b:3,r:6}],BX:7,BY:5,zMin:0,zMax:14,optPts:[[3,1]]},
  {id:1,tab:'2 · Multiple',cls:'multi',badge:'Non-unique optimum: edge $(1,3)$–$(3,1)$, $z=8$',
-  tex:'$\\max z=2x+2y$ s.t. $x+y\\le4,\\; x\\le3,\\; y\\le3,\\; x,y\\ge0$',
+  tex:'$\\max z=2x+2y\\;\\text{s.t.}\\; x+y\\le4,\\; x\\le3,\\; y\\le3,\\; x,y\\ge0$',
   c:[2,2],cs:[{a:1,b:1,r:4},{a:1,b:0,r:3},{a:0,b:1,r:3}],BX:6,BY:5,zMin:0,zMax:8,optPts:[[1,3],[3,1]]},
  {id:2,tab:'3 · Unbounded',cls:'unb',badge:'Unbounded: $z\\to+\\infty$',
-  tex:'$\\max z=x+y$ s.t. $x-y\\ge2,\\; x,y\\ge0$',
+  tex:'$\\max z=x+y\\;\\text{s.t.}\\; x-y\\ge2,\\; x,y\\ge0$',
   c:[1,1],cs:[{a:-1,b:1,r:-2}],BX:8,BY:6,zMin:2,zMax:13,optPts:[]},
  {id:3,tab:'4 · Infeasible',cls:'inf',badge:'Infeasible: empty feasible region',
-  tex:'$\\max z=2x+y$ s.t. $x+y\\le3$ and $x+y\\ge7,\\; x,y\\ge0$',
+  tex:'$\\max z=2x+y\\;\\text{s.t.}\\; x+y\\le3\\;\\text{and}\\; x+y\\ge7,\\; x,y\\ge0$',
   c:[2,1],cs:[{a:1,b:1,r:3},{a:-1,b:-1,r:-7}],BX:9,BY:8,zMin:0,zMax:8,optPts:[]},
  {id:4,tab:'Q2(a)',cls:'inf',badge:'Infeasible: $x+y\\le5$ conflicts with $x+y\\ge10$',
-  tex:'$x+y\\le5$ and $x+y\\ge10,\\; x,y\\ge0$',
+  tex:'$x+y\\le5\\;\\text{and}\\; x+y\\ge10,\\; x,y\\ge0$',
   c:[1,1],cs:[{a:1,b:1,r:5},{a:-1,b:-1,r:-10}],BX:12,BY:11,zMin:0,zMax:12,optPts:[]},
  {id:5,tab:'Q2(b)',cls:'unb',badge:'Unbounded: $\\max z=x+y\\to+\\infty$',
-  tex:'$\\max z=x+y$ s.t. $x-y\\ge0,\\; x,y\\ge0$',
+  tex:'$\\max z=x+y\\;\\text{s.t.}\\; x-y\\ge0,\\; x,y\\ge0$',
   c:[1,1],cs:[{a:-1,b:1,r:0}],BX:8,BY:6,zMin:0,zMax:13,optPts:[]},
  {id:6,tab:'Q2(c)',cls:'finite',badge:'Feasible: bounded triangle, corners $(0,0),(4,0),(0,4)$',
   tex:'$x+y\\le4,\\; x,y\\ge0$',
@@ -129,7 +151,7 @@ function clip(P,a,b,r){
 function fit(){
   const f=$('formula');f.style.fontSize='';
   let fs=parseFloat(getComputedStyle(f).fontSize);
-  while(f.scrollWidth>f.clientWidth+1&&fs>10){fs-=0.5;f.style.fontSize=fs+'px'}
+  while(f.scrollWidth>f.clientWidth+1&&fs>9){fs-=0.5;f.style.fontSize=fs+'px'}
 }
 function resize(){
   fit();
@@ -146,6 +168,8 @@ function selectCase(i){
   CASES.forEach(k=>$('b'+k.id).classList.toggle('active',k.id===i));
   if(window.matchMedia) $('b'+i).scrollIntoView({block:'nearest',inline:'center'});
   rich($('formula'),cur.tex);fit();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  setTimeout(fit,150);setTimeout(fit,600);
   rich($('badge'),cur.badge);
   $('badge').className='badge '+cur.cls;
   rich($('zlbl'),'Sweep $z$');
@@ -227,10 +251,32 @@ function draw(now){
   requestAnimationFrame(draw);
 }
 
+
+// Try to load local KaTeX from several likely folders; built-in renderer is the fallback
+(function(){
+  const bases=['../katex/','../../katex/','Assets/katex/','katex/','../Assets/katex/'];
+  let i=0;
+  function css(href){const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=()=>selectCase(cur.id);document.head.appendChild(l)}
+  if(window.KATEX_JS){ // URLs injected by the dataviewjs block
+    const sc=document.createElement('script');sc.src=window.KATEX_JS;
+    sc.onload=()=>{if(window.KATEX_CSS)css(window.KATEX_CSS);selectCase(cur.id)};
+    document.head.appendChild(sc);return;
+  }
+  function next(){
+    if(i>=bases.length)return;
+    const b=bases[i++],sc=document.createElement('script');
+    sc.src=b+'katex.min.js';
+    sc.onload=()=>{
+      const l=document.createElement('link');l.rel='stylesheet';l.href=b+'katex.min.css';
+      l.onload=()=>{selectCase(cur.id)};document.head.appendChild(l);selectCase(cur.id);
+    };
+    sc.onerror=next;document.head.appendChild(sc);
+  }
+  next();
+})();
 $('sw').oninput=updateZ;
 resize();selectCase(0);requestAnimationFrame(draw);
-// re-render TeX once KaTeX finishes loading (in case it arrives after first paint)
-window.addEventListener('load',()=>selectCase(cur.id));
+
 </script>
 </body>
 </html>

@@ -181,7 +181,13 @@ flowchart TD
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+
+const js  = app.vault.adapter.getResourcePath("Assets/katex/katex.min.js");
+const css = app.vault.adapter.getResourcePath("Assets/katex/katex.min.css");
+html = html.replace("<head>",
+  `<head><script>window.KATEX_JS=${JSON.stringify(js)};window.KATEX_CSS=${JSON.stringify(css)};<\/script>`);
+
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.style.cssText = "width:100%;background:#000;overflow:hidden;box-sizing:border-box";
