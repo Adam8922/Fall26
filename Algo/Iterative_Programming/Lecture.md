@@ -15,13 +15,14 @@ tags:
 
 # Iterative Improvement
 
-> [!info] Contents
-> - [[#1. Iterative Improvement Overview|1. Iterative Improvement Overview]]
-> - [[#2. Linear Programming (LP)|2. Linear Programming (LP)]]
-> - [[#3. Maximum Flow Problem|3. Maximum Flow Problem]]
-> - [[#4. Augmenting Path Method (Ford-Fulkerson)|4. Augmenting Path Method (Ford-Fulkerson)]]
-> - [[#5. The Simplex Method|5. The Simplex Method]]
-> - [[#6. Quick Reference and Pitfalls|6. Quick Reference and Pitfalls]]
+## Contents
+
+- [[#1. Iterative Improvement Overview|1. Iterative Improvement Overview]]
+- [[#2. Linear Programming (LP)|2. Linear Programming (LP)]]
+- [[#3. Maximum Flow Problem|3. Maximum Flow Problem]]
+- [[#4. Augmenting Path Method (Ford-Fulkerson)|4. Augmenting Path Method (Ford-Fulkerson)]]
+- [[#5. The Simplex Method|5. The Simplex Method]]
+- [[#6. Quick Reference and Pitfalls|6. Quick Reference and Pitfalls]]
 
 > [!warning] Notation Clash
 > In Maximum Flow, $u_{ij}$ denotes **edge capacity**. In the Simplex Method, $u$ and $v$ denote **slack variables**.

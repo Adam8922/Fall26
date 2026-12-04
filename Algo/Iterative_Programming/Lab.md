@@ -14,12 +14,13 @@ tags:
 
 # Lab 5 - Iterative Improvement
 
-> [!info] Prerequisites & Navigation
-> Start with a feasible or valid solution, make a local improvement, and stop when no improving change remains.
->
-> * [[#Question 1 - Coin Flip Intervals|Question 1 - Coin Flip Intervals]]
-> * [[#Question 2 - Maximum Flow|Question 2 - Maximum Flow]]
-> * [[#Question 3 - Parliament Pacification|Question 3 - Parliament Pacification]]
+## Prerequisites & Navigation
+
+Start with a feasible or valid solution, make a local improvement, and stop when no improving change remains.
+
+* [[#Question 1 - Coin Flip Intervals|Question 1 - Coin Flip Intervals]]
+* [[#Question 2 - Maximum Flow|Question 2 - Maximum Flow]]
+* [[#Question 3 - Parliament Pacification|Question 3 - Parliament Pacification]]
 
 ## Iterative Improvement Overview
 

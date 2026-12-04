@@ -14,20 +14,16 @@ tags:
 
 # Tutorial 6 - Sheet 6
 
-> [!info] Contents
-> Assumes you have completed [[Lecture|Iterative Improvement Lecture]].
->
-> * [[#Question 1 - Graphical LP Formulation & Solution|Question 1 - Graphical LP Formulation & Solution]]
->
-> * [[#Question 2 - LP Outcomes (Feasible, Infeasible, Unbounded)|Question 2 - LP Outcomes (Feasible, Infeasible, Unbounded)]]
->
-> * [[#Question 3 - Standard Form & Simplex Method|Question 3 - Standard Form & Simplex Method]]
->
-> * [[#Question 4 - Simplex with Surplus Variable & Unboundedness|Question 4 - Simplex with Surplus Variable & Unboundedness]]
->
-> * [[#Question 5 - Graphical Infeasibility|Question 5 - Graphical Infeasibility]]
->
-> * [[#Question 6 - Maximum Flow (Ford-Fulkerson & Min-Cut)|Question 6 - Maximum Flow (Ford-Fulkerson & Min-Cut)]]
+## Contents
+
+Assumes you have completed [[Lecture|Iterative Improvement Lecture]].
+
+* [[#Question 1 - Graphical LP Formulation & Solution|Question 1 - Graphical LP Formulation & Solution]]
+* [[#Question 2 - LP Outcomes (Feasible, Infeasible, Unbounded)|Question 2 - LP Outcomes (Feasible, Infeasible, Unbounded)]]
+* [[#Question 3 - Standard Form & Simplex Method|Question 3 - Standard Form & Simplex Method]]
+* [[#Question 4 - Simplex with Surplus Variable & Unboundedness|Question 4 - Simplex with Surplus Variable & Unboundedness]]
+* [[#Question 5 - Graphical Infeasibility|Question 5 - Graphical Infeasibility]]
+* [[#Question 6 - Maximum Flow (Ford-Fulkerson & Min-Cut)|Question 6 - Maximum Flow (Ford-Fulkerson & Min-Cut)]]
 
 ## Question 1 - Graphical LP Formulation & Solution
 
