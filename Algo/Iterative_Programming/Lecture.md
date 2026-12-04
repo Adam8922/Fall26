@@ -190,7 +190,8 @@ html = html.replace("<head>",
 
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;

@@ -3,14 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>SIM-03 — LP Outcomes Lab</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
   :root{
-    --bg:#000000; --card:#000000; --inner:#121214; --chip:#161616; --chip-h:#242424; --line:#222222;
-    --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8;
-    --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92; --orange:#e5b078;
+    color-scheme:light;
+    --inner:#f3f4f6; --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
+    --text:#24262b; --muted:#656b76; --accent:#d4d8df;
+    --green:#32833f; --blue:#3677b7; --red:#c3424f; --orange:#a85c13;
+    --green-bg:rgba(50,131,63,.12); --blue-bg:rgba(54,119,183,.12);
+    --red-bg:rgba(195,66,79,.12); --orange-bg:rgba(168,92,19,.12);
+    --plot-grid:#e3e5e9; --plot-tick:#666b75; --plot-axis:#727782; --plot-axis-label:#545a64;
+    --plot-pill-bg:rgba(255,255,255,.94);
+    --plot-purple:#8e63bd; --plot-cyan:#169aa8; --plot-orange:#a85c13;
+    --plot-feasible:rgba(54,119,183,.16); --plot-unbounded:rgba(168,92,19,.18);
     --r:16px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      color-scheme:dark;
+      --inner:#121214; --chip:#161616; --chip-h:#242424; --line:#222222;
+      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8;
+      --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92; --orange:#e5b078;
+      --green-bg:#9fd19a14; --blue-bg:#8fb8e814; --red-bg:#e68a9214; --orange-bg:#e5b07814;
+      --plot-grid:#1c1c1c; --plot-tick:#808088; --plot-axis:#8a8a92; --plot-axis-label:#a0a0a8;
+      --plot-pill-bg:rgba(30,30,30,.92);
+      --plot-purple:#b99ae0; --plot-cyan:#7ccdd6; --plot-orange:#e5b078;
+      --plot-feasible:rgba(143,184,232,.2); --plot-unbounded:rgba(229,176,120,.22);
+    }
   }
   .m{font-family:"STIX Two Text","Latin Modern Roman","Cambria Math",Cambria,"Noto Serif","Times New Roman",serif;font-size:1.12em;white-space:nowrap}
   .m i{font-style:italic;padding-right:.04em}
@@ -19,9 +40,10 @@
   .katex{white-space:nowrap;text-indent:0;font-size:1.05em}
   .formula{white-space:nowrap}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;padding:10px;background:#000;color:var(--text);
+  html,body{background:transparent!important}
+  body{margin:0;padding:10px;color:var(--text);
     font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
-  .wrap{max-width:760px;margin:0 auto;background:var(--card);border:none;
+  .wrap{max-width:760px;margin:0 auto;background:transparent;border:none;
     border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
   .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;
     -webkit-overflow-scrolling:touch}
@@ -35,10 +57,10 @@
   .formula{font-size:16px;color:var(--text);overflow-x:auto;overflow-y:hidden;padding:2px 0}
   .badge{display:inline-block;margin-top:10px;padding:7px 14px;border-radius:999px;
     font-weight:600;font-size:13px;line-height:1.4;border:none}
-  .badge.finite{color:var(--green);background:#9fd19a14}
-  .badge.multi{color:var(--blue);background:#8fb8e814}
-  .badge.unb{color:var(--orange);background:#e5b07814}
-  .badge.inf{color:var(--red);background:#e68a9214}
+  .badge.finite{color:var(--green);background:var(--green-bg)}
+  .badge.multi{color:var(--blue);background:var(--blue-bg)}
+  .badge.unb{color:var(--orange);background:var(--orange-bg)}
+  .badge.inf{color:var(--red);background:var(--red-bg)}
   .canvasbox{background:var(--inner);border:none;border-radius:var(--r);overflow:hidden}
   canvas{display:block;width:100%}
   .sweep{display:flex;align-items:center;gap:14px;padding:10px 20px}
@@ -186,27 +208,29 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ct
 function pill(txt,x,y,col,align){
   ctx.font='600 12px '+FONT;const w=ctx.measureText(txt).width+18;
   let px=align==='center'?x-w/2:x; px=Math.max(4,Math.min(W-w-4,px));
-  ctx.fillStyle='rgba(30,30,30,.92)';rr(px,y-12,w,24,12);ctx.fill();
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--plot-pill-bg').trim();rr(px,y-12,w,24,12);ctx.fill();
   
   ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,px+9,y+1);
 }
 
 function draw(now){
   ctx.clearRect(0,0,W,H);
+  const style=getComputedStyle(document.documentElement);
+  const color=name=>style.getPropertyValue(name).trim();
   ctx.textBaseline='alphabetic';
   // grid
-  ctx.strokeStyle='#1c1c1c';ctx.lineWidth=1;ctx.fillStyle='#808088';ctx.font='11px '+FONT;ctx.textAlign='center';
+  ctx.strokeStyle=color('--plot-grid');ctx.lineWidth=1;ctx.fillStyle=color('--plot-tick');ctx.font='11px '+FONT;ctx.textAlign='center';
   for(let i=0;i<=cur.BX;i++){ctx.beginPath();ctx.moveTo(X(i),Y(0));ctx.lineTo(X(i),Y(cur.BY));ctx.stroke();ctx.fillText(i,X(i),Y(0)+16)}
   for(let i=0;i<=cur.BY;i++){ctx.beginPath();ctx.moveTo(X(0),Y(i));ctx.lineTo(X(cur.BX),Y(i));ctx.stroke();ctx.fillText(i,X(0)-12,Y(i)+4)}
-  ctx.strokeStyle='#8a8a92';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(0),Y(cur.BY));ctx.lineTo(X(0),Y(0));ctx.lineTo(X(cur.BX),Y(0));ctx.stroke();
-  ctx.fillStyle='#a0a0a8';ctx.font='italic 13px Georgia,serif';ctx.textAlign='left';
+  ctx.strokeStyle=color('--plot-axis');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(0),Y(cur.BY));ctx.lineTo(X(0),Y(0));ctx.lineTo(X(cur.BX),Y(0));ctx.stroke();
+  ctx.fillStyle=color('--plot-axis-label');ctx.font='italic 13px Georgia,serif';ctx.textAlign='left';
   ctx.fillText('y',X(0)+6,Y(cur.BY)+12);ctx.textAlign='right';ctx.fillText('x',X(cur.BX)-4,Y(0)-6);
 
-  const pal=['#b99ae0','#7ccdd6','#e5b078'];
+  const pal=[color('--plot-purple'),color('--plot-cyan'),color('--plot-orange')];
   ctx.save();ctx.beginPath();ctx.rect(X(0),Y(cur.BY),X(cur.BX)-X(0),Y(0)-Y(cur.BY));ctx.clip();
   cur.cs.forEach((o,i)=>{
     const hp=clip([[0,0],[cur.BX,0],[cur.BX,cur.BY],[0,cur.BY]],o.a,o.b,o.r);
-    const col=cur.id===3?'#e68a92':pal[i%3];
+    const col=cur.id===3?color('--red'):pal[i%3];
     const alpha=cur.id===3?Math.floor(20+25*Math.abs(Math.sin(now/350))).toString(16).padStart(2,'0'):'1c';
     if(hp.length>2){ctx.beginPath();hp.forEach((p,j)=>j?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));ctx.closePath();ctx.fillStyle=col+alpha;ctx.fill()}
     ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();
@@ -218,17 +242,17 @@ function draw(now){
   cur.cs.forEach(o=>poly=clip(poly,o.a,o.b,o.r));
   if(poly.length>2){
     ctx.beginPath();poly.forEach((p,j)=>j?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));ctx.closePath();
-    ctx.fillStyle=cur.id===2?'rgba(229,176,120,.22)':'rgba(143,184,232,.2)';ctx.fill();
-    ctx.strokeStyle=cur.id===2?'#e5b078':'#8fb8e8';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+    ctx.fillStyle=cur.id===2?color('--plot-unbounded'):color('--plot-feasible');ctx.fill();
+    ctx.strokeStyle=cur.id===2?color('--orange'):color('--blue');ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
   }
   if(cur.id!==3){
     const z=cur.zMin+(cur.zMax-cur.zMin)*(+$('sw').value);
-    ctx.strokeStyle='#9fd19a';ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.lineCap='round';ctx.beginPath();
+    ctx.strokeStyle=color('--green');ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.lineCap='round';ctx.beginPath();
     ctx.moveTo(X(0),Y(z/cur.c[1]));ctx.lineTo(X(cur.BX),Y((z-cur.c[0]*cur.BX)/cur.c[1]));ctx.stroke();ctx.setLineDash([]);
   }
   ctx.restore();
 
-  const G='#9fd19a';
+  const G=color('--green');
   if(cur.id===0){
     const p=cur.optPts[0];
     ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),9+2*Math.sin(now/200),0,7);ctx.strokeStyle=G;ctx.lineWidth=2.5;ctx.stroke();
@@ -242,11 +266,11 @@ function draw(now){
     pill('Every point on this edge: z = 8',(X(1)+X(3))/2+10,Y(2)-26,G,'center');
   }else if(cur.id===2){
     const off=((now/35)%30)/30,x0=4.2+off*1.5,y0=1.2+off*1.1;
-    ctx.strokeStyle='#e5b078';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.strokeStyle=color('--orange');ctx.lineWidth=3;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(X(3.5),Y(0.7));ctx.lineTo(X(x0+1.2),Y(y0+0.9));ctx.stroke();
-    pill('z → +∞',X(4.6),Y(3.8),'#e5b078');
+    pill('z → +∞',X(4.6),Y(3.8),color('--orange'));
   }else if(cur.id===3||cur.id===4){
-    pill('No feasible region',W/2,Y(cur.BY*0.55),'#e68a92','center');
+    pill('No feasible region',W/2,Y(cur.BY*0.55),color('--red'),'center');
   }
   requestAnimationFrame(draw);
 }
