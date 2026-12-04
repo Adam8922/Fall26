@@ -2,29 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-07 — Simplex Tableau & Extreme-Point Walker</title>
 <style>
-  body { margin:0; background:#000000; color:#f2f2f2; font:13.5px/1.45 system-ui,sans-serif; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#090909; border-bottom:1px solid #303030; }
-  button, select { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
-  button:hover { border-color:#f0c674; }
-  label { display:inline-flex; align-items:center; gap:5px; color:#a0a0a0; font-size:12.5px; }
-  .split { display:flex; flex-wrap:wrap; gap:12px; padding:10px 12px; align-items:flex-start; }
-  .left { flex:1 1 360px; min-width:310px; }
-  .right { flex:1 1 360px; min-width:310px; }
-  table.t { border-collapse:collapse; width:100%; font-family:ui-monospace,monospace; font-size:13px; }
-  table.t th, table.t td { border:1px solid #303030; padding:5px 8px; text-align:center; }
-  table.t th { background:#090909; color:#a0a0a0; }
-  td.pc { background:#302815; }
-  tr.pr td { background:#1a2a12; }
-  td.pv { background:#f0c674; color:#000000; font-weight:700; }
-  tr.z td { border-top:2px solid #5bb8ff; }
-  #msg { padding:8px 2px; color:#f0c674; min-height:36px; font-size:13px; }
-  canvas { width:100%; display:block; background:#101010; border:1px solid #303030; border-radius:6px; }
-  #log { padding:8px 2px; color:#a0a0a0; font-family:ui-monospace,monospace; font-size:11.5px; white-space:pre-wrap; max-height:150px; overflow-y:auto; }
+  :root {
+    --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
+    --text:#24262b; --muted:#656b76; --accent:#d4d8df; --accent-ink:#24262b;
+    --gold:#a85c13; --green:#32833f; --blue:#3677b7; --red:#c3424f;
+    --plot-grid:#e3e5e9; --plot-tick:#666b75; --plot-axis:#727782;
+    --plot-feasible:rgba(54,119,183,.16); --candidate-bg:rgba(168,92,19,.14);
+    --pivot-row-bg:rgba(50,131,63,.12); --pivot-cell-bg:#a85c13; --z-border:#3677b7;
+    --r:16px;
+  }
+  @media(prefers-color-scheme:dark) {
+    :root {
+      --chip:#161616; --chip-h:#242424; --line:#222222;
+      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8; --accent-ink:#24262b;
+      --gold:#e5b078; --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92;
+      --plot-grid:#36373b; --plot-tick:#808088; --plot-axis:#8a8a92;
+      --plot-feasible:rgba(143,184,232,.2); --candidate-bg:#e5b07818;
+      --pivot-row-bg:#9fd19a14; --pivot-cell-bg:#e5b078; --z-border:#8fb8e8;
+    }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:transparent!important; }
+  body { margin:0; padding:10px; color:var(--text); font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:14px; background:transparent; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  button,select {
+    font:inherit; font-size:14px; font-weight:500; color:var(--muted); background:var(--chip);
+    border:1px solid transparent; border-radius:999px; padding:9px 16px; min-height:40px;
+    cursor:pointer; white-space:nowrap;
+  }
+  button:hover,select:hover { background:var(--chip-h); color:var(--text); }
+  #pre { flex:0 1 360px; min-width:220px; }
+  label { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
+  input[type=range] { accent-color:var(--green); }
+  .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,1fr); gap:14px; align-items:start; }
+  .left,.right { min-width:0; }
+  #tab { overflow-x:auto; }
+  table.t { border-collapse:collapse; width:100%; min-width:360px; font:13px ui-monospace,SFMono-Regular,Menlo,monospace; }
+  table.t th,table.t td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:center; }
+  table.t th { background:var(--chip); color:var(--muted); font-weight:600; }
+  td.pc { background:var(--candidate-bg); }
+  tr.pr td { background:var(--pivot-row-bg); }
+  td.pv { background:var(--pivot-cell-bg); color:var(--accent-ink); font-weight:700; }
+  tr.z td { border-top:2px solid var(--z-border); }
+  #msg { padding:10px 0; color:var(--gold); min-height:42px; font-size:14px; }
+  canvas { width:100%; height:auto; display:block; background:transparent; border-radius:var(--r); }
+  #log { padding:8px 0; color:var(--muted); font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; max-height:150px; overflow-y:auto; }
+  @media(max-width:700px) { body{padding:6px}.wrap{padding:10px}.split{grid-template-columns:minmax(0,1fr)} }
 </style>
 </head>
 <body>
+<div class="wrap">
 <div class="bar">
   <select id="pre"></select>
   <button id="play">&#9654; Start</button>
@@ -41,6 +72,7 @@
   <div class="right">
     <canvas id="cv" width="480" height="330"></canvas>
   </div>
+</div>
 </div>
 
 <script>
@@ -141,28 +173,29 @@ function draw() {
     else { playing = false; $('play').innerHTML = '&#9654; Start'; }
   }
   ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.strokeStyle = '#202020'; ctx.lineWidth = 1; ctx.fillStyle = '#777777'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  const style = getComputedStyle(document.documentElement), color = name => style.getPropertyValue(name).trim();
+  ctx.strokeStyle = color('--plot-grid'); ctx.lineWidth = 1; ctx.fillStyle = color('--plot-tick'); ctx.font = '10px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 14); }
   for (let i = 0; i <= BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 12, Y(i) + 4); }
-  ctx.strokeStyle = '#a0a0a0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+  ctx.strokeStyle = color('--plot-axis'); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
   if (poly.length > 2) {
     ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
-    ctx.fillStyle = 'rgba(91,184,255,.16)'; ctx.fill(); ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = color('--plot-feasible'); ctx.fill(); ctx.strokeStyle = color('--blue'); ctx.lineWidth = 2; ctx.stroke();
   }
   const pts = []; for (let i = 0; i <= k; i++) { const p = frames[i].p; if (!pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9)) pts.push(p); }
-  ctx.strokeStyle = '#f0c674'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.beginPath();
+  ctx.strokeStyle = color('--gold'); ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.beginPath();
   pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.setLineDash([]);
-  pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#f0c674'; ctx.fill(); });
+  pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = color('--gold'); ctx.fill(); });
 
   const t = Math.min(1, (now - t0) / 500), px = from[0] + (cur[0] - from[0]) * t, py = from[1] + (cur[1] - from[1]) * t;
-  ctx.beginPath(); ctx.arc(X(px), Y(py), 8 + 2 * Math.sin(now / 220), 0, 7); ctx.fillStyle = '#a8d87d'; ctx.fill();
-  ctx.fillStyle = '#f2f2f2'; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'left';
+  ctx.beginPath(); ctx.arc(X(px), Y(py), 8 + 2 * Math.sin(now / 220), 0, 7); ctx.fillStyle = color('--green'); ctx.fill();
+  ctx.fillStyle = color('--text'); ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'left';
   ctx.fillText('BFS (' + (+px.toFixed(2)) + ', ' + (+py.toFixed(2)) + ')  z = ' + frames[k].z, X(0) + 6, Y(0) + 28);
   if (frames[k].kind === 'unb') {
-    ctx.strokeStyle = '#ff707a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(BX * 0.95), Y(BY * 0.9)); ctx.stroke();
-    ctx.fillStyle = '#ff707a'; ctx.font = 'bold 13px system-ui'; ctx.fillText('UNBOUNDED', X(BX * 0.45), Y(BY * 0.75));
+    ctx.strokeStyle = color('--red'); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(BX * 0.95), Y(BY * 0.9)); ctx.stroke();
+    ctx.fillStyle = color('--red'); ctx.font = 'bold 13px system-ui'; ctx.fillText('UNBOUNDED', X(BX * 0.45), Y(BY * 0.75));
   }
-  if (frames[k].kind === 'opt') { ctx.fillStyle = '#a8d87d'; ctx.font = 'bold 12.5px system-ui'; ctx.fillText('OPTIMAL', X(px) + 12, Y(py) - 8); }
+  if (frames[k].kind === 'opt') { ctx.fillStyle = color('--green'); ctx.font = 'bold 12.5px system-ui'; ctx.fillText('OPTIMAL', X(px) + 12, Y(py) - 8); }
   requestAnimationFrame(draw);
 }
 

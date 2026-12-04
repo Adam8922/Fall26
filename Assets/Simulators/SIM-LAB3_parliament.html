@@ -2,16 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab 5 Q3 - Parliament Pacification</title>
 <style>
-:root{--bg:#000000;--panel:#090909;--border:#303030;--text:#f2f2f2;--muted:#a0a0a0;--gold:#f0c674;--green:#a8d87d;--blue:#5bb8ff;--red:#ff707a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 system-ui,sans-serif}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}button{background:#151515;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer}button:hover{border-color:var(--gold)}canvas{width:100%;display:block}#log{padding:8px 12px;color:var(--gold);font-family:ui-monospace,monospace;min-height:38px}
+:root{
+  --chip:#e9ebef;--chip-h:#dfe2e7;--line:#d8dbe2;--text:#24262b;--muted:#656b76;
+  --gold:#a85c13;--blue:#3677b7;--chamber-bg:rgba(233,235,239,.78);
+  --edge-same:#727782;--edge-cross:#3677b7;
+  --chamber-0:#dcecf5;--chamber-1:#f5e9d7;--r:16px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --chip:#161616;--chip-h:#242424;--line:#222222;--text:#ececee;--muted:#9a9aa2;
+    --gold:#e5b078;--blue:#8fb8e8;--chamber-bg:rgba(22,22,22,.9);
+    --edge-same:#808088;--edge-cross:#557f9d;
+    --chamber-0:#1e5273;--chamber-1:#514015;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:transparent!important}
+body{margin:0;padding:10px;color:var(--text);font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:14px;background:transparent}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+button{font:inherit;font-size:14px;font-weight:500;color:var(--muted);background:var(--chip);border:1px solid transparent;border-radius:999px;padding:9px 16px;min-height:40px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--chip-h);color:var(--text)}
+#count{margin-left:auto;color:var(--muted);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+canvas{width:100%;height:auto;display:block;background:transparent;border-radius:var(--r)}
+#log{padding:10px 0;color:var(--gold);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:44px}
+@media(max-width:700px){body{padding:6px}.wrap{padding:10px}#count{flex:1 1 100%;margin-left:0}}
 </style>
 </head>
 <body>
-<div class="bar"><strong>Lab 5 Q3 - Iterative Chamber Improvement</strong><button id="step">Move selected member</button><button id="reset">Reset</button><span id="count" style="color:var(--muted);margin-left:auto"></span></div>
+<div class="wrap">
+<div class="bar"><strong>Lab 5 Q3 - Iterative Chamber Improvement</strong><button id="step">Move selected member</button><button id="reset">Reset</button><span id="count"></span></div>
 <canvas id="cv" width="820" height="390"></canvas>
 <div id="log"></div>
+</div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i);
 const G=[[1,2,3],[0,2],[0,1,3],[0,2,4],[3,5],[4]];
@@ -30,15 +56,16 @@ function countViolations(c){
  let bad=[];for(let u=0;u<G.length;u++){let n=0;for(const v of G[u])if(c[u]===c[v])n++;if(n>=2)bad.push(u)}return bad;
 }
 function draw(){
+ const style=getComputedStyle(document.documentElement),color=name=>style.getPropertyValue(name).trim();
  ctx.clearRect(0,0,cv.width,cv.height);const c=states[k].c;
- ctx.fillStyle='#090909';ctx.fillRect(35,25,350,340);ctx.fillRect(435,25,350,340);
- ctx.fillStyle='#a0a0a0';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('CHAMBER 0',210,55);ctx.fillText('CHAMBER 1',610,55);
- ctx.strokeStyle='#5bb8ff';ctx.lineWidth=2;
- G.forEach((vs,u)=>vs.forEach(v=>{if(u<v){const a=pos[u],b=pos[v];ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=c[u]===c[v]?'#a0a0a0':'#2b536e';ctx.lineWidth=c[u]===c[v]?2:1;ctx.stroke();}}));
+ ctx.fillStyle=color('--chamber-bg');ctx.fillRect(35,25,350,340);ctx.fillRect(435,25,350,340);
+ ctx.fillStyle=color('--muted');ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('CHAMBER 0',210,55);ctx.fillText('CHAMBER 1',610,55);
+ ctx.strokeStyle=color('--edge-cross');ctx.lineWidth=2;
+ G.forEach((vs,u)=>vs.forEach(v=>{if(u<v){const a=pos[u],b=pos[v];ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=c[u]===c[v]?color('--edge-same'):color('--edge-cross');ctx.lineWidth=c[u]===c[v]?2:1;ctx.stroke();}}));
  pos.forEach((p,i)=>{
   const moved=states[k].move===i;
-  ctx.beginPath();ctx.arc(p[0],p[1],22,0,7);ctx.fillStyle=moved?'#f0c674':(c[i]===0?'#1e5273':'#514015');ctx.fill();ctx.lineWidth=moved?4:2;ctx.strokeStyle=moved?'#ffe2a5':'#f2f2f2';ctx.stroke();
-  ctx.fillStyle='#f2f2f2';ctx.font='bold 14px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,p[0],p[1]);
+  ctx.beginPath();ctx.arc(p[0],p[1],22,0,7);ctx.fillStyle=moved?color('--gold'):(c[i]===0?color('--chamber-0'):color('--chamber-1'));ctx.fill();ctx.lineWidth=moved?4:2;ctx.strokeStyle=moved?color('--gold'):color('--text');ctx.stroke();
+  ctx.fillStyle=moved?'#24262b':color('--text');ctx.font='bold 14px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,p[0],p[1]);
  });
  const bad=countViolations(c);
  $('count').textContent='Internal enemy pairs: '+enemyPairs(c)+' | Violating members: '+(bad.length?bad.join(', '):'none');

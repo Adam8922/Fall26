@@ -296,7 +296,8 @@ const p = "Assets/Simulators/SIM-04_flow-validator.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;
@@ -422,7 +423,8 @@ const p = "Assets/Simulators/SIM-05_augmenting-path.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;
@@ -481,7 +483,8 @@ const p = "Assets/Simulators/SIM-06_standard-form-slack.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;
@@ -599,7 +602,8 @@ const p = "Assets/Simulators/SIM-07_simplex-tableau.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;

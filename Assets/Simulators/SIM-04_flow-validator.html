@@ -2,24 +2,74 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-04 — Flow Network Validator</title>
 <style>
-  :root { --bg:#000000; --panel:#090909; --btn:#151515; --border:#303030; --text:#f2f2f2; --muted:#a0a0a0; --gold:#f0c674; --green:#a8d87d; --blue:#5bb8ff; --red:#ff707a; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:13.5px/1.45 system-ui,sans-serif; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
-  button, select { background:var(--btn); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
-  button:hover { border-color:var(--gold); }
-  .status { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; gap:10px; flex-wrap:wrap; border-bottom:1px solid #202020; }
-  .val { font-family:ui-monospace,monospace; font-size:13px; color:var(--blue); }
-  .badge { padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; }
-  .badge.ok { background:rgba(168,216,125,0.18); border:1px solid var(--green); color:var(--green); }
-  .badge.err { background:rgba(255,112,122,0.18); border:1px solid var(--red); color:var(--red); }
-  .ctrl { display:flex; gap:10px; align-items:center; padding:6px 14px; background:#090909; font-size:12.5px; flex-wrap:wrap; }
-  canvas { width:100%; display:block; cursor:pointer; }
+  :root {
+    --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
+    --text:#24262b; --muted:#656b76; --accent:#d4d8df;
+    --gold:#a85c13; --green:#32833f; --blue:#3677b7; --red:#c3424f;
+    --green-bg:rgba(50,131,63,.12); --red-bg:rgba(195,66,79,.12);
+    --plot-label-bg:rgba(255,255,255,.94); --plot-edge-idle:#727782;
+    --r:16px;
+  }
+  @media(prefers-color-scheme:dark) {
+    :root {
+      --chip:#161616; --chip-h:#242424; --line:#222222;
+      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8;
+      --gold:#e5b078; --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92;
+      --green-bg:#9fd19a14; --red-bg:#e68a9214;
+      --plot-label-bg:rgba(30,30,30,.92); --plot-edge-idle:#808088;
+    }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:transparent!important; }
+  body { margin:0; padding:10px; color:var(--text); font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:14px; display:flex; flex-direction:column; gap:12px; background:transparent; }
+  .bar,.status,.ctrl { display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; }
+  .bar { justify-content:space-between; }
+  button,select {
+    font:inherit; font-size:14px; font-weight:500; color:var(--muted); background:var(--chip);
+    border:1px solid transparent; border-radius:999px; padding:9px 16px; min-height:40px;
+    cursor:pointer; white-space:nowrap;
+  }
+  button:hover,select:hover { background:var(--chip-h); color:var(--text); }
+  #preset { flex:0 1 280px; min-width:190px; }
+  .hint { margin-left:auto; color:var(--muted); font-size:13px; }
+  .status { justify-content:space-between; }
+  .val { color:var(--blue); font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .badge { padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  .badge.ok { background:var(--green-bg); color:var(--green); }
+  .badge.err { background:var(--red-bg); color:var(--red); }
+  .ctrl { gap:10px; }
+  #selName { color:var(--gold); }
+  #edgeSlider {
+    --p:0%; flex:1 1 180px; min-width:100px; height:32px; background:transparent;
+    -webkit-appearance:none; appearance:none;
+  }
+  #edgeSlider::-webkit-slider-runnable-track {
+    height:8px; border-radius:99px;
+    background:linear-gradient(to right,var(--green) var(--p),var(--chip-h) var(--p));
+  }
+  #edgeSlider::-moz-range-track { height:8px; border-radius:99px; background:var(--chip-h); }
+  #edgeSlider::-moz-range-progress { height:8px; border-radius:99px; background:var(--green); }
+  #edgeSlider::-webkit-slider-thumb {
+    -webkit-appearance:none; width:24px; height:24px; margin-top:-8px;
+    border:0; border-radius:50%; background:var(--accent);
+  }
+  #edgeSlider::-moz-range-thumb { width:20px; height:20px; border:0; border-radius:50%; background:var(--accent); }
+  #edgeReadout { color:var(--muted); font:13px ui-monospace,SFMono-Regular,Menlo,monospace; }
+  canvas { width:100%; height:auto; display:block; cursor:pointer; background:transparent; border-radius:var(--r); }
+  @media(max-width:700px) {
+    body { padding:6px; }
+    .wrap { padding:10px; }
+    .status { align-items:flex-start; }
+    .hint { flex:1 1 100%; margin-left:0; }
+  }
 </style>
 </head>
 <body>
+<div class="wrap">
 <div class="bar">
   <select id="preset">
     <option value="valid">Valid Flow (v = 3)</option>
@@ -29,20 +79,21 @@
     <option value="zero">Zero Flow (v = 0)</option>
   </select>
   <button id="reset">Reset</button>
-  <span style="color:var(--muted);font-size:12px;margin-left:auto">Click any edge on the canvas to select &amp; adjust its flow</span>
+  <span class="hint">Click any edge on the canvas to select &amp; adjust its flow</span>
 </div>
 <div class="status">
   <div class="val" id="flowVal">Source outflow v = 3 | Sink inflow = 3</div>
   <div class="badge ok" id="validBadge">VALID FEASIBLE FLOW</div>
 </div>
 <div class="ctrl" id="edgeCtrl">
-  <span>Selected edge: <b id="selName" style="color:var(--gold)">(1 -> 2)</b></span>
+  <span>Selected edge: <b id="selName">(1 -> 2)</b></span>
   <button id="minus">- 1</button>
   <input id="edgeSlider" type="range" min="0" max="8" step="1" value="2">
   <button id="plus">+ 1</button>
-  <span id="edgeReadout" style="font-family:monospace;color:var(--muted)">flow = 2 / cap = 2</span>
+  <span id="edgeReadout">flow = 2 / cap = 2</span>
 </div>
 <canvas id="cv" width="800" height="360"></canvas>
+</div>
 
 <script>
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
@@ -85,8 +136,10 @@ function loadPreset(name) {
 function syncCtrl() {
   const e = EDGES_BASE[sel];
   $('selName').textContent = `(${NODES[e.u].id} -> ${NODES[e.v].id})`;
-  $('edgeSlider').max = e.cap + 3;
-  $('edgeSlider').value = flows[sel];
+  const slider = $('edgeSlider');
+  slider.max = e.cap + 3;
+  slider.value = flows[sel];
+  slider.style.setProperty('--p', (+slider.value / +slider.max * 100) + '%');
   $('edgeReadout').textContent = `flow = ${flows[sel]} / cap = ${e.cap}`;
 }
 
@@ -130,11 +183,12 @@ function drawArrow(x1, y1, x2, y2, col, w) {
 
 function draw(now) {
   const { inF, outF } = computeStats();
+  const style = getComputedStyle(document.documentElement), color = name => style.getPropertyValue(name).trim();
   ctx.clearRect(0, 0, cv.width, cv.height);
 
   EDGES_BASE.forEach((e, i) => {
     const A = NODES[e.u], B = NODES[e.v], f = flows[i], over = f > e.cap, isSel = i === sel;
-    const col = over ? '#ff707a' : isSel ? '#f0c674' : f > 0 ? '#5bb8ff' : '#909090';
+    const col = over ? color('--red') : isSel ? color('--gold') : f > 0 ? color('--blue') : color('--plot-edge-idle');
     const seg = drawArrow(A.x, A.y, B.x, B.y, col, isSel ? 4 : over ? 3.5 : 2.5);
 
     // Particles proportional to flow
@@ -144,14 +198,14 @@ function draw(now) {
         const t = ((now / 1400) * (0.6 + 0.15 * f) + k / count) % 1;
         const px = seg.p0x + (seg.p1x - seg.p0x) * t, py = seg.p0y + (seg.p1y - seg.p0y) * t;
         ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 7);
-        ctx.fillStyle = over ? '#ff707a' : '#a8d87d'; ctx.fill();
+        ctx.fillStyle = over ? color('--red') : color('--green'); ctx.fill();
       }
     }
 
     // Label
     const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-    ctx.fillStyle = '#000000'; ctx.fillRect(mx - 20, my - 20, 40, 17);
-    ctx.fillStyle = over ? '#ff707a' : isSel ? '#f0c674' : '#f2f2f2';
+    ctx.fillStyle = color('--plot-label-bg'); ctx.fillRect(mx - 20, my - 20, 40, 17);
+    ctx.fillStyle = over ? color('--red') : isSel ? color('--gold') : color('--text');
     ctx.font = 'bold 12px ui-monospace,monospace'; ctx.textAlign = 'center';
     ctx.fillText(`${f}/${e.cap}`, mx, my - 7);
   });
@@ -161,22 +215,22 @@ function draw(now) {
     const bad = isInt && inF[i] !== outF[i];
     const pulse = bad && Math.sin(now / 180) > 0;
     ctx.beginPath(); ctx.arc(n.x, n.y, 22, 0, 7);
-    ctx.fillStyle = bad ? (pulse ? '#3a1418' : '#151515') : '#151515'; ctx.fill();
+    ctx.fillStyle = bad && pulse ? color('--red-bg') : color('--chip'); ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = i === 0 ? '#a8d87d' : i === 5 ? '#5bb8ff' : bad ? '#ff707a' : '#a0a0a0';
+    ctx.strokeStyle = i === 0 ? color('--green') : i === 5 ? color('--blue') : bad ? color('--red') : color('--muted');
     ctx.stroke();
 
-    ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color('--text'); ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(n.id, n.x, n.y);
 
     // Badge
     ctx.textBaseline = 'alphabetic'; ctx.font = '11px ui-monospace,monospace';
     const badgeY = n.y < 150 ? n.y - 30 : n.y + 36;
     if (isInt) {
-      ctx.fillStyle = bad ? '#ff707a' : '#a8d87d';
+      ctx.fillStyle = bad ? color('--red') : color('--green');
       ctx.fillText(`in=${inF[i]} / out=${outF[i]}`, n.x, badgeY);
     } else {
-      ctx.fillStyle = '#a0a0a0';
+      ctx.fillStyle = color('--muted');
       ctx.fillText(n.role, n.x, badgeY);
     }
   });

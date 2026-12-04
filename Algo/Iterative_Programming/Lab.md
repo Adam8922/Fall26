@@ -141,7 +141,8 @@ const p = "Assets/Simulators/SIM-LAB1_coin-flips.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
   if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
@@ -261,7 +262,8 @@ const p = "Assets/Simulators/SIM-05_augmenting-path.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
   if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
@@ -378,7 +380,8 @@ const p = "Assets/Simulators/SIM-LAB3_parliament.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
   if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";

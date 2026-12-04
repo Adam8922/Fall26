@@ -2,21 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-05 — Ford-Fulkerson Augmenting Path & Residual Animator</title>
 <style>
-  body { margin:0; background:#000000; color:#f2f2f2; font:13.5px/1.45 system-ui,sans-serif; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#090909; border-bottom:1px solid #303030; }
-  button, select { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
-  button:hover { border-color:#f0c674; }
-  label { display:inline-flex; align-items:center; gap:5px; color:#a0a0a0; font-size:12.5px; }
-  canvas { width:100%; display:block; }
-  table { border-collapse:collapse; margin:6px 12px; font-family:ui-monospace,monospace; font-size:12.5px; width:calc(100% - 24px); }
-  th, td { border:1px solid #303030; padding:4px 9px; text-align:left; }
-  th { background:#090909; color:#a0a0a0; }
-  #cut { padding:4px 12px 12px; color:#a8d87d; font-family:ui-monospace,monospace; font-size:12.5px; }
+  :root {
+    --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
+    --text:#24262b; --muted:#656b76; --accent:#d4d8df; --accent-ink:#24262b;
+    --gold:#a85c13; --green:#32833f; --blue:#3677b7; --red:#c3424f;
+    --table-head:#f1f2f5; --r:16px;
+  }
+  @media(prefers-color-scheme:dark) {
+    :root {
+      --chip:#161616; --chip-h:#242424; --line:#222222;
+      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8; --accent-ink:#24262b;
+      --gold:#e5b078; --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92;
+      --table-head:#161616;
+    }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:transparent!important; }
+  body { margin:0; padding:10px; color:var(--text); font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:14px; display:flex; flex-direction:column; gap:12px; background:transparent; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button,select {
+    font:inherit; font-size:14px; font-weight:500; color:var(--muted); background:var(--chip);
+    border:1px solid transparent; border-radius:999px; padding:9px 16px; min-height:40px;
+    cursor:pointer; white-space:nowrap;
+  }
+  button:hover,select:hover { background:var(--chip-h); color:var(--text); }
+  #pre { flex:0 1 270px; min-width:190px; }
+  label { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; white-space:nowrap; }
+  input[type=range] { accent-color:var(--green); }
+  input[type=checkbox] { accent-color:var(--green); }
+  canvas { width:100%; height:auto; display:block; background:transparent; border-radius:var(--r); }
+  .table-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:500px; font:13px ui-monospace,SFMono-Regular,Menlo,monospace; }
+  th,td { border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th { background:var(--table-head); color:var(--muted); font-weight:600; }
+  #cut { color:var(--green); font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap:anywhere; }
+  @media(max-width:700px) { body{padding:6px}.wrap{padding:10px} }
 </style>
 </head>
 <body>
+<div class="wrap">
 <div class="bar">
   <select id="pre"></select>
   <button id="play">&#9654; Start</button>
@@ -27,10 +55,13 @@
   <label id="uw" style="display:none">U <input id="U" type="range" min="1" max="1000" step="1" value="10"><span id="uVal">10</span></label>
 </div>
 <canvas id="cv" width="700" height="330"></canvas>
+<div class="table-wrap">
 <table id="tb">
   <tr><th>Iteration</th><th>Augmenting Path</th><th>Bottleneck r</th><th>Flow v</th></tr>
 </table>
+</div>
 <div id="cut"></div>
+</div>
 
 <script>
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
@@ -147,6 +178,7 @@ function draw() {
   if (anim && now - anim.t0 >= anim.dur) commit();
   if (playing && !anim && now >= next && k < augs.length) { const a = augs[k]; anim = { path: a.path, d: a.d, t0: now, dur: Math.max(120, 1100 / speed) }; }
   ctx.clearRect(0, 0, cv.width, cv.height);
+  const style = getComputedStyle(document.documentElement), color = name => style.getPropertyValue(name).trim();
   const done = k === augs.length && !anim;
   const showRes = $('showRes').checked;
 
@@ -154,29 +186,29 @@ function draw() {
     const a = gi[e[0]], b = gi[e[1]], f = e[2] - R[a][b];
     const on = anim && inPath(anim.path, a, b), iscut = done && cut.S[a] && !cut.S[b];
     const G = geo(a, b, false);
-    arrow(G, iscut ? '#ff707a' : on ? '#a8d87d' : '#777777', iscut ? 4 : on ? 4 : 2, false);
-    lab(G, 0.5, f + '/' + e[2], f === e[2] ? '#a8d87d' : '#f2f2f2', -9);
+    arrow(G, iscut ? color('--red') : on ? color('--green') : color('--muted'), iscut ? 4 : on ? 4 : 2, false);
+    lab(G, 0.5, f + '/' + e[2], f === e[2] ? color('--green') : color('--text'), -9);
     if (showRes && f > 0) {
       const Gb = geo(a, b, true), onb = anim && inPath(anim.path, b, a) && !isOrig(b, a);
-      arrow(Gb, onb ? '#ff707a' : '#f0c674', onb ? 4 : 1.5, true);
-      lab(Gb, 0.5, '\u21a9' + f, onb ? '#ff707a' : '#f0c674', 4);
+      arrow(Gb, onb ? color('--red') : color('--gold'), onb ? 4 : 1.5, true);
+      lab(Gb, 0.5, '\u21a9' + f, onb ? color('--red') : color('--gold'), 4);
     }
   }
   for (let i = 0; i < N; i++) {
     const p = pos[i], onp = anim && anim.path.includes(i);
-    ctx.beginPath(); ctx.arc(p[0], p[1], 21, 0, 7); ctx.fillStyle = '#151515'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = done && cut.S[i] ? '#5bb8ff' : onp ? '#a8d87d' : '#a0a0a0'; ctx.stroke();
-    ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm(i), p[0], p[1]);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 21, 0, 7); ctx.fillStyle = color('--chip'); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = done && cut.S[i] ? color('--blue') : onp ? color('--green') : color('--muted'); ctx.stroke();
+    ctx.fillStyle = color('--text'); ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm(i), p[0], p[1]);
   }
-  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = '#f0c674'; ctx.font = '13px system-ui';
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = color('--gold'); ctx.font = '13px system-ui';
   ctx.fillText(g.t + '   |   flow v = ' + tot + '   |   iterations = ' + k + '/' + augs.length, 12, 18);
-  ctx.fillStyle = '#a0a0a0'; ctx.font = '11.5px system-ui';
+  ctx.fillStyle = color('--muted'); ctx.font = '11.5px system-ui';
   ctx.fillText('green = forward augmenting edge   red dashed = backward residual edge   labels = x/u', 12, 318);
   if (anim) {
     const segs = anim.path.length - 1, s = Math.min(0.9999, Math.min(1, (now - anim.t0) / anim.dur)) * segs, i = Math.floor(s), lt = s - i;
     const u = anim.path[i], v = anim.path[i + 1], G = isOrig(u, v) ? geo(u, v, false) : geo(v, u, true), p = pt(G, lt);
-    ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, 7); ctx.fillStyle = '#f0c674'; ctx.fill();
-    ctx.fillStyle = '#000000'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+' + anim.d, p[0], p[1]); ctx.textBaseline = 'alphabetic';
+    ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, 7); ctx.fillStyle = color('--gold'); ctx.fill();
+    ctx.fillStyle = color('--accent-ink'); ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+' + anim.d, p[0], p[1]); ctx.textBaseline = 'alphabetic';
   }
   requestAnimationFrame(draw);
 }
