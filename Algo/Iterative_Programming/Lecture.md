@@ -184,7 +184,7 @@ const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
+f.style.cssText = "width:100%;background:#000;overflow:hidden;box-sizing:border-box";
 
 const resize = () => {
   const doc = f.contentDocument;
