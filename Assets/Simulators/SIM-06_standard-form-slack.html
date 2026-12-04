@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>SIM-06 — Standard Form & Slack Visualizer</title>
 <style>
-  :root { --bg:#1e1f24; --panel:#26282e; --btn:#2c2f36; --border:#3a3f47; --text:#dcdfe4; --muted:#8b9199; --gold:#e5c07b; --green:#98c379; --blue:#61afef; --red:#e06c75; }
+  :root { --bg:#000000; --panel:#090909; --btn:#151515; --border:#303030; --text:#f2f2f2; --muted:#a0a0a0; --gold:#f0c674; --green:#a8d87d; --blue:#5bb8ff; --red:#ff707a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:13.5px/1.45 system-ui,sans-serif; }
   .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
@@ -13,14 +13,14 @@
   .split { display:flex; flex-wrap:wrap; gap:14px; padding:12px; align-items:stretch; }
   .left { flex:1 1 380px; min-width:300px; }
   .right { flex:1 1 300px; min-width:260px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:14px; }
-  canvas { width:100%; display:block; background:#1a1b20; border:1px solid var(--border); border-radius:8px; cursor:grab; }
+  canvas { width:100%; display:block; background:#101010; border:1px solid var(--border); border-radius:8px; cursor:grab; }
   canvas:active { cursor:grabbing; }
-  .eq-box { background:#1a1b20; border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-family:ui-monospace,monospace; font-size:12.5px; line-height:1.7; }
+  .eq-box { background:#101010; border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-family:ui-monospace,monospace; font-size:12.5px; line-height:1.7; }
   .bar-group { display:flex; flex-direction:column; gap:5px; }
   .bar-lbl { display:flex; justify-content:space-between; font-family:ui-monospace,monospace; font-size:12.5px; }
-  .track { height:22px; background:#1a1b20; border:1px solid var(--border); border-radius:6px; overflow:hidden; display:flex; }
+  .track { height:22px; background:#101010; border:1px solid var(--border); border-radius:6px; overflow:hidden; display:flex; }
   .used { background:var(--blue); transition:width 0.05s; }
-  .slack { background:rgba(152,195,121,0.35); border-left:2px solid var(--green); transition:width 0.05s; }
+  .slack { background:rgba(168,216,125,0.35); border-left:2px solid var(--green); transition:width 0.05s; }
   .tight { color:var(--gold); font-weight:700; }
   .neg { color:var(--red); font-weight:700; }
 </style>
@@ -92,19 +92,19 @@ function updateUI() {
   const feas = u >= -0.02 && v >= -0.02;
 
   $('eqBox').innerHTML =
-    `${current.c1[0]}x + ${current.c1[1]}y + <span class="${u < -0.02 ? 'neg' : uTight ? 'tight' : ''}">u</span> = ${current.c1[2]} &nbsp;&rarr;&nbsp; ${x.toFixed(2)} + ${y.toFixed(2)} + <b style="color:${u < -0.02 ? '#e06c75' : uTight ? '#e5c07b' : '#98c379'}">${u.toFixed(2)}</b> = ${current.c1[2]}<br>` +
-    `${current.c2[0]}x + ${current.c2[1]}y + <span class="${v < -0.02 ? 'neg' : vTight ? 'tight' : ''}">v</span> = ${current.c2[2]} &nbsp;&rarr;&nbsp; ${x.toFixed(2)} + ${y.toFixed(2)} + <b style="color:${v < -0.02 ? '#e06c75' : vTight ? '#e5c07b' : '#98c379'}">${v.toFixed(2)}</b> = ${current.c2[2]}<br>` +
-    `z = ${current.c[0]}x + ${current.c[1]}y = <b style="color:#61afef">${z.toFixed(2)}</b>`;
+    `${current.c1[0]}x + ${current.c1[1]}y + <span class="${u < -0.02 ? 'neg' : uTight ? 'tight' : ''}">u</span> = ${current.c1[2]} &nbsp;&rarr;&nbsp; ${x.toFixed(2)} + ${y.toFixed(2)} + <b style="color:${u < -0.02 ? '#ff707a' : uTight ? '#f0c674' : '#a8d87d'}">${u.toFixed(2)}</b> = ${current.c1[2]}<br>` +
+    `${current.c2[0]}x + ${current.c2[1]}y + <span class="${v < -0.02 ? 'neg' : vTight ? 'tight' : ''}">v</span> = ${current.c2[2]} &nbsp;&rarr;&nbsp; ${x.toFixed(2)} + ${y.toFixed(2)} + <b style="color:${v < -0.02 ? '#ff707a' : vTight ? '#f0c674' : '#a8d87d'}">${v.toFixed(2)}</b> = ${current.c2[2]}<br>` +
+    `z = ${current.c[0]}x + ${current.c[1]}y = <b style="color:#5bb8ff">${z.toFixed(2)}</b>`;
 
   const uUsed = current.c1[0] * x + current.c1[1] * y;
   const vUsed = current.c2[0] * x + current.c2[1] * y;
   const uPct = Math.max(0, Math.min(100, (uUsed / current.c1[2]) * 100));
   const vPct = Math.max(0, Math.min(100, (vUsed / current.c2[2]) * 100));
   $('uUsed').style.width = uPct + '%';
-  $('uUsed').style.background = u < -0.02 ? '#e06c75' : '#61afef';
+  $('uUsed').style.background = u < -0.02 ? '#ff707a' : '#5bb8ff';
   $('uSlack').style.width = Math.max(0, 100 - uPct) + '%';
   $('vUsed').style.width = vPct + '%';
-  $('vUsed').style.background = v < -0.02 ? '#e06c75' : '#c678dd';
+  $('vUsed').style.background = v < -0.02 ? '#ff707a' : '#d28aff';
   $('vSlack').style.width = Math.max(0, 100 - vPct) + '%';
 
   $('uLbl').textContent = `u = ${u.toFixed(2)}` + (uTight ? ' (TIGHT!)' : u < -0.02 ? ' (VIOLATED)' : '');
@@ -121,21 +121,21 @@ function updateUI() {
 function draw() {
   updateUI();
   ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '10.5px monospace'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#202020'; ctx.lineWidth = 1; ctx.fillStyle = '#777777'; ctx.font = '10.5px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 15); }
   for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 15, Y(i) + 4); }
-  ctx.strokeStyle = '#8b9199'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+  ctx.strokeStyle = '#a0a0a0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
 
   // Feasible polygon
   ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
-  ctx.fillStyle = 'rgba(97,175,239,0.18)'; ctx.fill();
+  ctx.fillStyle = 'rgba(91,184,255,0.18)'; ctx.fill();
 
   const [x, y] = pt;
   const u = 4 - x - y, v = 6 - x - 3 * y;
   const uTight = Math.abs(u) < 0.06, vTight = Math.abs(v) < 0.06;
 
   // Constraint 1 line
-  ctx.strokeStyle = u < -0.02 ? '#e06c75' : uTight ? '#e5c07b' : '#61afef';
+  ctx.strokeStyle = u < -0.02 ? '#ff707a' : uTight ? '#f0c674' : '#5bb8ff';
   ctx.lineWidth = uTight ? 4 : 2;
   ctx.beginPath();
   ctx.moveTo(X(0), Y(current.c1[2] / current.c1[1]));
@@ -143,7 +143,7 @@ function draw() {
   ctx.stroke();
 
   // Constraint 2 line
-  ctx.strokeStyle = v < -0.02 ? '#e06c75' : vTight ? '#e5c07b' : '#c678dd';
+  ctx.strokeStyle = v < -0.02 ? '#ff707a' : vTight ? '#f0c674' : '#d28aff';
   ctx.lineWidth = vTight ? 4 : 2;
   ctx.beginPath();
   ctx.moveTo(X(0), Y(current.c2[2] / current.c2[1]));
@@ -152,15 +152,15 @@ function draw() {
 
   // Corners
   poly.forEach(p => {
-    ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#8b9199'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#a0a0a0'; ctx.fill();
   });
 
   // Draggable point
   const feas = u >= -0.02 && v >= -0.02;
   ctx.beginPath(); ctx.arc(X(x), Y(y), 9, 0, 7);
-  ctx.fillStyle = feas ? '#98c379' : '#e06c75'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e1f24'; ctx.stroke();
-  ctx.fillStyle = '#dcdfe4'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
+  ctx.fillStyle = feas ? '#a8d87d' : '#ff707a'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#000000'; ctx.stroke();
+  ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
   ctx.fillText(`(${x.toFixed(1)}, ${y.toFixed(1)})`, X(x) + 12, Y(y) - 6);
 
   requestAnimationFrame(draw);

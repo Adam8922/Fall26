@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <title>SIM-04 — Flow Network Validator</title>
 <style>
-  :root { --bg:#1e1f24; --panel:#26282e; --btn:#2c2f36; --border:#3a3f47; --text:#dcdfe4; --muted:#8b9199; --gold:#e5c07b; --green:#98c379; --blue:#61afef; --red:#e06c75; }
+  :root { --bg:#000000; --panel:#090909; --btn:#151515; --border:#303030; --text:#f2f2f2; --muted:#a0a0a0; --gold:#f0c674; --green:#a8d87d; --blue:#5bb8ff; --red:#ff707a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:13.5px/1.45 system-ui,sans-serif; }
   .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
   button, select { background:var(--btn); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
   button:hover { border-color:var(--gold); }
-  .status { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; gap:10px; flex-wrap:wrap; border-bottom:1px solid #2a2d35; }
+  .status { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; gap:10px; flex-wrap:wrap; border-bottom:1px solid #202020; }
   .val { font-family:ui-monospace,monospace; font-size:13px; color:var(--blue); }
   .badge { padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; }
-  .badge.ok { background:rgba(152,195,121,0.18); border:1px solid var(--green); color:var(--green); }
-  .badge.err { background:rgba(224,108,117,0.18); border:1px solid var(--red); color:var(--red); }
-  .ctrl { display:flex; gap:10px; align-items:center; padding:6px 14px; background:#22242a; font-size:12.5px; flex-wrap:wrap; }
+  .badge.ok { background:rgba(168,216,125,0.18); border:1px solid var(--green); color:var(--green); }
+  .badge.err { background:rgba(255,112,122,0.18); border:1px solid var(--red); color:var(--red); }
+  .ctrl { display:flex; gap:10px; align-items:center; padding:6px 14px; background:#090909; font-size:12.5px; flex-wrap:wrap; }
   canvas { width:100%; display:block; cursor:pointer; }
 </style>
 </head>
@@ -134,7 +134,7 @@ function draw(now) {
 
   EDGES_BASE.forEach((e, i) => {
     const A = NODES[e.u], B = NODES[e.v], f = flows[i], over = f > e.cap, isSel = i === sel;
-    const col = over ? '#e06c75' : isSel ? '#e5c07b' : f > 0 ? '#61afef' : '#5c6370';
+    const col = over ? '#ff707a' : isSel ? '#f0c674' : f > 0 ? '#5bb8ff' : '#909090';
     const seg = drawArrow(A.x, A.y, B.x, B.y, col, isSel ? 4 : over ? 3.5 : 2.5);
 
     // Particles proportional to flow
@@ -144,14 +144,14 @@ function draw(now) {
         const t = ((now / 1400) * (0.6 + 0.15 * f) + k / count) % 1;
         const px = seg.p0x + (seg.p1x - seg.p0x) * t, py = seg.p0y + (seg.p1y - seg.p0y) * t;
         ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 7);
-        ctx.fillStyle = over ? '#e06c75' : '#98c379'; ctx.fill();
+        ctx.fillStyle = over ? '#ff707a' : '#a8d87d'; ctx.fill();
       }
     }
 
     // Label
     const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-    ctx.fillStyle = '#1e1f24'; ctx.fillRect(mx - 20, my - 20, 40, 17);
-    ctx.fillStyle = over ? '#e06c75' : isSel ? '#e5c07b' : '#dcdfe4';
+    ctx.fillStyle = '#000000'; ctx.fillRect(mx - 20, my - 20, 40, 17);
+    ctx.fillStyle = over ? '#ff707a' : isSel ? '#f0c674' : '#f2f2f2';
     ctx.font = 'bold 12px ui-monospace,monospace'; ctx.textAlign = 'center';
     ctx.fillText(`${f}/${e.cap}`, mx, my - 7);
   });
@@ -161,22 +161,22 @@ function draw(now) {
     const bad = isInt && inF[i] !== outF[i];
     const pulse = bad && Math.sin(now / 180) > 0;
     ctx.beginPath(); ctx.arc(n.x, n.y, 22, 0, 7);
-    ctx.fillStyle = bad ? (pulse ? '#4a2328' : '#2c2f36') : '#2c2f36'; ctx.fill();
+    ctx.fillStyle = bad ? (pulse ? '#3a1418' : '#151515') : '#151515'; ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = i === 0 ? '#98c379' : i === 5 ? '#61afef' : bad ? '#e06c75' : '#8b9199';
+    ctx.strokeStyle = i === 0 ? '#a8d87d' : i === 5 ? '#5bb8ff' : bad ? '#ff707a' : '#a0a0a0';
     ctx.stroke();
 
-    ctx.fillStyle = '#dcdfe4'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(n.id, n.x, n.y);
 
     // Badge
     ctx.textBaseline = 'alphabetic'; ctx.font = '11px ui-monospace,monospace';
     const badgeY = n.y < 150 ? n.y - 30 : n.y + 36;
     if (isInt) {
-      ctx.fillStyle = bad ? '#e06c75' : '#98c379';
+      ctx.fillStyle = bad ? '#ff707a' : '#a8d87d';
       ctx.fillText(`in=${inF[i]} / out=${outF[i]}`, n.x, badgeY);
     } else {
-      ctx.fillStyle = '#8b9199';
+      ctx.fillStyle = '#a0a0a0';
       ctx.fillText(n.role, n.x, badgeY);
     }
   });

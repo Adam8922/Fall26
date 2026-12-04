@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <title>SIM-03 — LP Outcomes Lab</title>
 <style>
-  :root { --bg:#1e1f24; --panel:#26282e; --btn:#2c2f36; --border:#3a3f47; --text:#dcdfe4; --muted:#8b9199; --gold:#e5c07b; --green:#98c379; --blue:#61afef; --red:#e06c75; --orange:#d19a66; }
+  :root { --bg:#000000; --panel:#090909; --btn:#151515; --border:#303030; --text:#f2f2f2; --muted:#a0a0a0; --gold:#f0c674; --green:#a8d87d; --blue:#5bb8ff; --red:#ff707a; --orange:#ffad66; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:13.5px/1.45 system-ui,sans-serif; }
   .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
   button { background:var(--btn); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 12px; cursor:pointer; font-size:13px; }
   button:hover { border-color:var(--gold); }
-  button.active { background:#343944; border-color:var(--gold); color:var(--gold); font-weight:600; }
+  button.active { background:#1b1b1b; border-color:var(--gold); color:var(--gold); font-weight:600; }
   .info { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; flex-wrap:wrap; gap:8px; }
   .lp-formula { font-family:ui-monospace,monospace; font-size:12.5px; color:var(--muted); }
   .badge { padding:4px 10px; border-radius:6px; font-weight:700; font-size:12.5px; }
-  .badge.finite { background:rgba(152,195,121,0.18); border:1px solid var(--green); color:var(--green); }
-  .badge.multi { background:rgba(97,175,239,0.18); border:1px solid var(--blue); color:var(--blue); }
+  .badge.finite { background:rgba(168,216,125,0.18); border:1px solid var(--green); color:var(--green); }
+  .badge.multi { background:rgba(91,184,255,0.18); border:1px solid var(--blue); color:var(--blue); }
   .badge.unb { background:rgba(209,154,102,0.18); border:1px solid var(--orange); color:var(--orange); }
-  .badge.inf { background:rgba(224,108,117,0.18); border:1px solid var(--red); color:var(--red); }
+  .badge.inf { background:rgba(255,112,122,0.18); border:1px solid var(--red); color:var(--red); }
   canvas { width:100%; display:block; }
   label { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12.5px; margin-left:auto; }
 </style>
@@ -121,18 +121,18 @@ function Y(y) { return cv.height - 40 - y * (cv.height - 70) / cur.BY; }
 function draw(now) {
   ctx.clearRect(0, 0, cv.width, cv.height);
   // Grid
-  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '10.5px monospace'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#202020'; ctx.lineWidth = 1; ctx.fillStyle = '#777777'; ctx.font = '10.5px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= cur.BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(cur.BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 15); }
   for (let i = 0; i <= cur.BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(cur.BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 15, Y(i) + 4); }
-  ctx.strokeStyle = '#8b9199'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(cur.BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(cur.BX), Y(0)); ctx.stroke();
+  ctx.strokeStyle = '#a0a0a0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(cur.BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(cur.BX), Y(0)); ctx.stroke();
 
-  const pal = ['#c678dd', '#56b6c2', '#d19a66'];
+  const pal = ['#d28aff', '#58e1ec', '#ffad66'];
   ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(cur.BY), X(cur.BX) - X(0), Y(0) - Y(cur.BY)); ctx.clip();
 
   // Half-planes
   cur.cs.forEach((o, i) => {
     const hp = clip([[0, 0], [cur.BX, 0], [cur.BX, cur.BY], [0, cur.BY]], o.a, o.b, o.r);
-    const col = cur.id === 3 ? '#e06c75' : pal[i % 3];
+    const col = cur.id === 3 ? '#ff707a' : pal[i % 3];
     const alpha = cur.id === 3 ? Math.floor(20 + 25 * Math.abs(Math.sin(now / 350))).toString(16).padStart(2, '0') : '1f';
     if (hp.length > 2) {
       ctx.beginPath(); hp.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
@@ -149,16 +149,16 @@ function draw(now) {
   cur.cs.forEach(o => poly = clip(poly, o.a, o.b, o.r));
   if (poly.length > 2) {
     ctx.beginPath(); poly.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
-    ctx.fillStyle = cur.id === 2 ? 'rgba(209,154,102,0.24)' : 'rgba(97,175,239,0.22)';
+    ctx.fillStyle = cur.id === 2 ? 'rgba(209,154,102,0.24)' : 'rgba(91,184,255,0.22)';
     ctx.fill();
-    ctx.strokeStyle = cur.id === 2 ? '#d19a66' : '#61afef';
+    ctx.strokeStyle = cur.id === 2 ? '#ffad66' : '#5bb8ff';
     ctx.lineWidth = 2.5; ctx.stroke();
   }
 
   // Iso-profit line
   if (cur.id !== 3) {
     const z = cur.zMin + (cur.zMax - cur.zMin) * (+$('sw').value);
-    ctx.strokeStyle = '#98c379'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
+    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
     ctx.moveTo(X(0), Y(z / cur.c[1])); ctx.lineTo(X(cur.BX), Y((z - cur.c[0] * cur.BX) / cur.c[1]));
     ctx.stroke(); ctx.setLineDash([]);
   }
@@ -168,25 +168,25 @@ function draw(now) {
   if (cur.id === 0) {
     const p = cur.optPts[0];
     ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 9 + 2 * Math.sin(now / 200), 0, 7);
-    ctx.strokeStyle = '#98c379'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#98c379'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
+    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#a8d87d'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
     ctx.fillText('(3, 1)  z = 14', X(p[0]) + 14, Y(p[1]) - 4);
   } else if (cur.id === 1) {
     const [p1, p2] = cur.optPts;
     ctx.beginPath(); ctx.moveTo(X(p1[0]), Y(p1[1])); ctx.lineTo(X(p2[0]), Y(p2[1]));
-    ctx.strokeStyle = '#98c379'; ctx.lineWidth = 5 + 1.5 * Math.sin(now / 220); ctx.stroke();
-    [p1, p2].forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 6, 0, 7); ctx.fillStyle = '#98c379'; ctx.fill(); });
-    ctx.fillStyle = '#98c379'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
+    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 5 + 1.5 * Math.sin(now / 220); ctx.stroke();
+    [p1, p2].forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 6, 0, 7); ctx.fillStyle = '#a8d87d'; ctx.fill(); });
+    ctx.fillStyle = '#a8d87d'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
     ctx.fillText('Every point on this edge gives z = 8!', X(2.1) + 12, Y(2.1) - 10);
   } else if (cur.id === 2) {
     const off = ((now / 35) % 30) / 30;
     const x0 = 4.2 + off * 1.5, y0 = 1.2 + off * 1.1;
-    ctx.strokeStyle = '#d19a66'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffad66'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(X(3.5), Y(0.7)); ctx.lineTo(X(x0 + 1.2), Y(y0 + 0.9)); ctx.stroke();
-    ctx.fillStyle = '#d19a66'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffad66'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left';
     ctx.fillText('z -> +infinity', X(4.6), Y(3.8));
   } else if (cur.id === 3) {
-    ctx.fillStyle = '#e06c75'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff707a'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center';
     ctx.fillText('NO FEASIBLE REGION (x+y <= 3 and x+y >= 6 contradict)', cv.width / 2, Y(cur.BY * 0.55));
   }
 

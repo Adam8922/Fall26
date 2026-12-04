@@ -129,10 +129,10 @@ const p = "Assets/Simulators/SIM-02_lp-geometry.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();
@@ -203,10 +203,10 @@ const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();
@@ -315,10 +315,10 @@ const p = "Assets/Simulators/SIM-06_standard-form-slack.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();
@@ -333,10 +333,10 @@ const p = "Assets/Simulators/SIM-07_simplex-tableau.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();
@@ -425,10 +425,10 @@ const p = "Assets/Simulators/SIM-07_simplex-tableau.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();
@@ -486,10 +486,10 @@ const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();
@@ -572,10 +572,10 @@ const p = "Assets/Simulators/SIM-05_augmenting-path.html";
 const html = await app.vault.adapter.read(p);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
-f.style.cssText = "width:100%;border:1px solid #333;border-radius:10px;background:#1e1f24;overflow:hidden";
+f.style.cssText = "width:100%;border:1px solid #303030;border-radius:10px;background:#000;overflow:hidden;box-sizing:border-box";
 const resize = () => {
   const doc = f.contentDocument;
-  if (doc?.body) f.style.height = (doc.documentElement.scrollHeight + 16) + "px";
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
 };
 f.addEventListener("load", () => {
   resize();

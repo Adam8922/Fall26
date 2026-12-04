@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <title>SIM-02 — LP Geometry Explorer & Level-Line Sweeper</title>
 <style>
-  body { margin:0; background:#1e1f24; color:#dcdfe4; font:13.5px/1.45 system-ui,sans-serif; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#26282e; border-bottom:1px solid #3a3f47; }
-  button, select { background:#2c2f36; color:#dcdfe4; border:1px solid #3a3f47; border-radius:6px; padding:5px 10px; cursor:pointer; }
-  button:hover { border-color:#e5c07b; }
-  textarea { background:#2c2f36; color:#dcdfe4; border:1px solid #3a3f47; border-radius:6px; padding:6px; font-family:monospace; width:240px; height:64px; font-size:12.5px; }
-  label { display:inline-flex; align-items:center; gap:5px; color:#8b9199; font-size:12.5px; }
-  input[type=range] { accent-color:#98c379; }
+  body { margin:0; background:#000000; color:#f2f2f2; font:13.5px/1.45 system-ui,sans-serif; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#090909; border-bottom:1px solid #303030; }
+  button, select { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:5px 10px; cursor:pointer; }
+  button:hover { border-color:#f0c674; }
+  textarea { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:6px; font-family:monospace; width:240px; height:64px; font-size:12.5px; }
+  label { display:inline-flex; align-items:center; gap:5px; color:#a0a0a0; font-size:12.5px; }
+  input[type=range] { accent-color:#a8d87d; }
   .layout { display:flex; flex-wrap:wrap; gap:10px; padding:8px 12px; align-items:flex-start; }
   .left { flex:1 1 500px; min-width:340px; }
   .right { flex:0 0 230px; }
-  canvas { width:100%; display:block; background:#1a1b20; border-radius:6px; border:1px solid #3a3f47; }
-  #msg { padding:6px 12px; color:#e5c07b; min-height:22px; font-size:13px; }
+  canvas { width:100%; display:block; background:#101010; border-radius:6px; border:1px solid #303030; }
+  #msg { padding:6px 12px; color:#f0c674; min-height:22px; font-size:13px; }
   table { border-collapse:collapse; width:100%; font-family:ui-monospace,monospace; font-size:12.5px; }
-  th, td { border:1px solid #3a3f47; padding:4px 8px; text-align:center; }
-  th { background:#26282e; color:#8b9199; }
-  tr.best td { background:#22331f; color:#98c37b; font-weight:700; }
+  th, td { border:1px solid #303030; padding:4px 8px; text-align:center; }
+  th { background:#090909; color:#a0a0a0; }
+  tr.best td { background:#1a2a12; color:#a8d87d; font-weight:700; }
 </style>
 </head>
 <body>
@@ -31,10 +31,10 @@
   <button id="toggleMinMax">Mode: MAX</button>
   <label>Sweep z <input id="zSlider" type="range" min="0" max="1" step="0.01" value="0"><span id="zVal">0</span></label>
 </div>
-<div class="bar" style="background:#1e1f24;">
+<div class="bar" style="background:#000000;">
   <textarea id="txt"></textarea>
   <button id="go">Load LP</button>
-  <span style="color:#8b9199;font-size:12px;max-width:340px">First line: <code>max 3x+5y</code> (or <code>min</code>), then one constraint per line (<code>x+y&lt;=4</code>). Non-negativity <code>x,y&gt;=0</code> assumed.</span>
+  <span style="color:#a0a0a0;font-size:12px;max-width:340px">First line: <code>max 3x+5y</code> (or <code>min</code>), then one constraint per line (<code>x+y&lt;=4</code>). Non-negativity <code>x,y&gt;=0</code> assumed.</span>
 </div>
 <div id="msg"></div>
 <div class="layout">
@@ -165,12 +165,12 @@ function draw(now) {
     $('zVal').textContent = val.toFixed(1);
   }
   ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.strokeStyle = '#2d3038'; ctx.fillStyle = '#6b7280'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#202020'; ctx.fillStyle = '#777777'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 14); }
   for (let i = 0; i <= BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 14, Y(i) + 4); }
-  ctx.strokeStyle = '#8b9199'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+  ctx.strokeStyle = '#a0a0a0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
 
-  const pal = ['#e06c75', '#c678dd', '#56b6c2', '#d19a66', '#e5c07b'];
+  const pal = ['#ff707a', '#d28aff', '#58e1ec', '#ffad66', '#f0c674'];
   ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(BY), X(BX) - X(0), Y(0) - Y(BY)); ctx.clip();
   for (let i = 0; i < Math.min(stage, NL); i++) {
     const o = cs[i], col = pal[i % 5];
@@ -183,11 +183,11 @@ function draw(now) {
   }
   if (stage >= NL + 1 && !infeas && poly.length > 2) {
     ctx.beginPath(); poly.forEach((p, j) => j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
-    ctx.fillStyle = 'rgba(97,175,239,0.22)'; ctx.fill(); ctx.strokeStyle = '#61afef'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(91,184,255,0.22)'; ctx.fill(); ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 2.5; ctx.stroke();
   }
   if (stage >= NL + 3 && !infeas && !unb && poly.length > 2) {
     const t = zRange[0] + (zRange[1] - zRange[0]) * (+$('zSlider').value);
-    ctx.strokeStyle = '#98c379'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
+    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
     if (Math.abs(c[1]) > 1e-9) { ctx.moveTo(X(0), Y(t / c[1])); ctx.lineTo(X(BX), Y((t - c[0] * BX) / c[1])); }
     else { ctx.moveTo(X(t / c[0]), Y(0)); ctx.lineTo(X(t / c[0]), Y(BY)); }
     ctx.stroke(); ctx.setLineDash([]);
@@ -195,19 +195,19 @@ function draw(now) {
   ctx.restore();
 
   if (stage >= NL + 2 && !infeas) corners.forEach(p => {
-    ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#e5c07b'; ctx.fill();
-    ctx.fillStyle = '#dcdfe4'; ctx.font = '10.5px monospace'; ctx.textAlign = 'left';
+    ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#f0c674'; ctx.fill();
+    ctx.fillStyle = '#f2f2f2'; ctx.font = '10.5px monospace'; ctx.textAlign = 'left';
     ctx.fillText('(' + +p[0].toFixed(1) + ',' + +p[1].toFixed(1) + ')', X(p[0]) + 7, Y(p[1]) - 6);
   });
   if (stage >= NL + 3 && best && !unb && !infeas) {
     const p = best.p; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 9 + 2 * Math.sin(now / 200), 0, 7);
-    ctx.strokeStyle = '#98c379'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = '#a8d87d'; ctx.lineWidth = 3; ctx.stroke();
   }
   ctx.textAlign = 'left'; ctx.font = 'bold 14px system-ui';
-  if (infeas && stage >= NL + 1) { ctx.fillStyle = '#e06c75'; ctx.fillText('INFEASIBLE', X(0) + 20, Y(BY * 0.55)); }
-  else if (unb && stage >= NL + 3) { ctx.fillStyle = '#e06c75'; ctx.fillText('UNBOUNDED', X(0) + 20, Y(BY * 0.6)); }
+  if (infeas && stage >= NL + 1) { ctx.fillStyle = '#ff707a'; ctx.fillText('INFEASIBLE', X(0) + 20, Y(BY * 0.55)); }
+  else if (unb && stage >= NL + 3) { ctx.fillStyle = '#ff707a'; ctx.fillText('UNBOUNDED', X(0) + 20, Y(BY * 0.6)); }
   else if (stage >= NL + 3 && best) {
-    ctx.fillStyle = '#98c379';
+    ctx.fillStyle = '#a8d87d';
     ctx.fillText((mn ? 'min' : 'max') + ' z = ' + +best.v.toFixed(2) + (best.tie ? ' (multiple optima)' : ''), X(0) + 16, Y(BY * 0.88));
   }
   requestAnimationFrame(draw);

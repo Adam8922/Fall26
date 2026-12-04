@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <title>SIM-07 — Simplex Tableau & Extreme-Point Walker</title>
 <style>
-  body { margin:0; background:#1e1f24; color:#dcdfe4; font:13.5px/1.45 system-ui,sans-serif; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#26282e; border-bottom:1px solid #3a3f47; }
-  button, select { background:#2c2f36; color:#dcdfe4; border:1px solid #3a3f47; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
-  button:hover { border-color:#e5c07b; }
-  label { display:inline-flex; align-items:center; gap:5px; color:#8b9199; font-size:12.5px; }
+  body { margin:0; background:#000000; color:#f2f2f2; font:13.5px/1.45 system-ui,sans-serif; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; background:#090909; border-bottom:1px solid #303030; }
+  button, select { background:#151515; color:#f2f2f2; border:1px solid #303030; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
+  button:hover { border-color:#f0c674; }
+  label { display:inline-flex; align-items:center; gap:5px; color:#a0a0a0; font-size:12.5px; }
   .split { display:flex; flex-wrap:wrap; gap:12px; padding:10px 12px; align-items:flex-start; }
   .left { flex:1 1 360px; min-width:310px; }
   .right { flex:1 1 360px; min-width:310px; }
   table.t { border-collapse:collapse; width:100%; font-family:ui-monospace,monospace; font-size:13px; }
-  table.t th, table.t td { border:1px solid #3a3f47; padding:5px 8px; text-align:center; }
-  table.t th { background:#26282e; color:#8b9199; }
-  td.pc { background:#3a3520; }
-  tr.pr td { background:#22331f; }
-  td.pv { background:#e5c07b; color:#1e1f24; font-weight:700; }
-  tr.z td { border-top:2px solid #61afef; }
-  #msg { padding:8px 2px; color:#e5c07b; min-height:36px; font-size:13px; }
-  canvas { width:100%; display:block; background:#1a1b20; border:1px solid #3a3f47; border-radius:6px; }
-  #log { padding:8px 2px; color:#8b9199; font-family:ui-monospace,monospace; font-size:11.5px; white-space:pre-wrap; max-height:150px; overflow-y:auto; }
+  table.t th, table.t td { border:1px solid #303030; padding:5px 8px; text-align:center; }
+  table.t th { background:#090909; color:#a0a0a0; }
+  td.pc { background:#302815; }
+  tr.pr td { background:#1a2a12; }
+  td.pv { background:#f0c674; color:#000000; font-weight:700; }
+  tr.z td { border-top:2px solid #5bb8ff; }
+  #msg { padding:8px 2px; color:#f0c674; min-height:36px; font-size:13px; }
+  canvas { width:100%; display:block; background:#101010; border:1px solid #303030; border-radius:6px; }
+  #log { padding:8px 2px; color:#a0a0a0; font-family:ui-monospace,monospace; font-size:11.5px; white-space:pre-wrap; max-height:150px; overflow-y:auto; }
 </style>
 </head>
 <body>
@@ -141,28 +141,28 @@ function draw() {
     else { playing = false; $('play').innerHTML = '&#9654; Start'; }
   }
   ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.strokeStyle = '#2d3038'; ctx.lineWidth = 1; ctx.fillStyle = '#6b7280'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  ctx.strokeStyle = '#202020'; ctx.lineWidth = 1; ctx.fillStyle = '#777777'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
   for (let i = 0; i <= BX; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(BY)); ctx.stroke(); ctx.fillText(i, X(i), Y(0) + 14); }
   for (let i = 0; i <= BY; i++) { ctx.beginPath(); ctx.moveTo(X(0), Y(i)); ctx.lineTo(X(BX), Y(i)); ctx.stroke(); ctx.fillText(i, X(0) - 12, Y(i) + 4); }
-  ctx.strokeStyle = '#8b9199'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
+  ctx.strokeStyle = '#a0a0a0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(BY)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(BX), Y(0)); ctx.stroke();
   if (poly.length > 2) {
     ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath();
-    ctx.fillStyle = 'rgba(97,175,239,.16)'; ctx.fill(); ctx.strokeStyle = '#61afef'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(91,184,255,.16)'; ctx.fill(); ctx.strokeStyle = '#5bb8ff'; ctx.lineWidth = 2; ctx.stroke();
   }
   const pts = []; for (let i = 0; i <= k; i++) { const p = frames[i].p; if (!pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9)) pts.push(p); }
-  ctx.strokeStyle = '#e5c07b'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.beginPath();
+  ctx.strokeStyle = '#f0c674'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.beginPath();
   pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.setLineDash([]);
-  pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#e5c07b'; ctx.fill(); });
+  pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); ctx.fillStyle = '#f0c674'; ctx.fill(); });
 
   const t = Math.min(1, (now - t0) / 500), px = from[0] + (cur[0] - from[0]) * t, py = from[1] + (cur[1] - from[1]) * t;
-  ctx.beginPath(); ctx.arc(X(px), Y(py), 8 + 2 * Math.sin(now / 220), 0, 7); ctx.fillStyle = '#98c379'; ctx.fill();
-  ctx.fillStyle = '#dcdfe4'; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'left';
+  ctx.beginPath(); ctx.arc(X(px), Y(py), 8 + 2 * Math.sin(now / 220), 0, 7); ctx.fillStyle = '#a8d87d'; ctx.fill();
+  ctx.fillStyle = '#f2f2f2'; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'left';
   ctx.fillText('BFS (' + (+px.toFixed(2)) + ', ' + (+py.toFixed(2)) + ')  z = ' + frames[k].z, X(0) + 6, Y(0) + 28);
   if (frames[k].kind === 'unb') {
-    ctx.strokeStyle = '#e06c75'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(BX * 0.95), Y(BY * 0.9)); ctx.stroke();
-    ctx.fillStyle = '#e06c75'; ctx.font = 'bold 13px system-ui'; ctx.fillText('UNBOUNDED', X(BX * 0.45), Y(BY * 0.75));
+    ctx.strokeStyle = '#ff707a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(px), Y(py)); ctx.lineTo(X(BX * 0.95), Y(BY * 0.9)); ctx.stroke();
+    ctx.fillStyle = '#ff707a'; ctx.font = 'bold 13px system-ui'; ctx.fillText('UNBOUNDED', X(BX * 0.45), Y(BY * 0.75));
   }
-  if (frames[k].kind === 'opt') { ctx.fillStyle = '#98c379'; ctx.font = 'bold 12.5px system-ui'; ctx.fillText('OPTIMAL', X(px) + 12, Y(py) - 8); }
+  if (frames[k].kind === 'opt') { ctx.fillStyle = '#a8d87d'; ctx.font = 'bold 12.5px system-ui'; ctx.fillText('OPTIMAL', X(px) + 12, Y(py) - 8); }
   requestAnimationFrame(draw);
 }
 

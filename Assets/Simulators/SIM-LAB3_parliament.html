@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Lab 5 Q3 - Parliament Pacification</title>
 <style>
-:root{--bg:#1e1f24;--panel:#26282e;--border:#3a3f47;--text:#dcdfe4;--muted:#8b9199;--gold:#e5c07b;--green:#98c379;--blue:#61afef;--red:#e06c75}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 system-ui,sans-serif}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}button{background:#2c2f36;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer}button:hover{border-color:var(--gold)}canvas{width:100%;display:block}#log{padding:8px 12px;color:var(--gold);font-family:ui-monospace,monospace;min-height:38px}
+:root{--bg:#000000;--panel:#090909;--border:#303030;--text:#f2f2f2;--muted:#a0a0a0;--gold:#f0c674;--green:#a8d87d;--blue:#5bb8ff;--red:#ff707a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 system-ui,sans-serif}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}button{background:#151515;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer}button:hover{border-color:var(--gold)}canvas{width:100%;display:block}#log{padding:8px 12px;color:var(--gold);font-family:ui-monospace,monospace;min-height:38px}
 </style>
 </head>
 <body>
@@ -31,14 +31,14 @@ function countViolations(c){
 }
 function draw(){
  ctx.clearRect(0,0,cv.width,cv.height);const c=states[k].c;
- ctx.fillStyle='#26282e';ctx.fillRect(35,25,350,340);ctx.fillRect(435,25,350,340);
- ctx.fillStyle='#8b9199';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('CHAMBER 0',210,55);ctx.fillText('CHAMBER 1',610,55);
- ctx.strokeStyle='#61afef';ctx.lineWidth=2;
- G.forEach((vs,u)=>vs.forEach(v=>{if(u<v){const a=pos[u],b=pos[v];ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=c[u]===c[v]?'#8b9199':'#3a4e63';ctx.lineWidth=c[u]===c[v]?2:1;ctx.stroke();}}));
+ ctx.fillStyle='#090909';ctx.fillRect(35,25,350,340);ctx.fillRect(435,25,350,340);
+ ctx.fillStyle='#a0a0a0';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('CHAMBER 0',210,55);ctx.fillText('CHAMBER 1',610,55);
+ ctx.strokeStyle='#5bb8ff';ctx.lineWidth=2;
+ G.forEach((vs,u)=>vs.forEach(v=>{if(u<v){const a=pos[u],b=pos[v];ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=c[u]===c[v]?'#a0a0a0':'#2b536e';ctx.lineWidth=c[u]===c[v]?2:1;ctx.stroke();}}));
  pos.forEach((p,i)=>{
   const moved=states[k].move===i;
-  ctx.beginPath();ctx.arc(p[0],p[1],22,0,7);ctx.fillStyle=moved?'#e5c07b':(c[i]===0?'#35566e':'#55502f');ctx.fill();ctx.lineWidth=moved?4:2;ctx.strokeStyle=moved?'#f6d58b':'#dcdfe4';ctx.stroke();
-  ctx.fillStyle='#dcdfe4';ctx.font='bold 14px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,p[0],p[1]);
+  ctx.beginPath();ctx.arc(p[0],p[1],22,0,7);ctx.fillStyle=moved?'#f0c674':(c[i]===0?'#1e5273':'#514015');ctx.fill();ctx.lineWidth=moved?4:2;ctx.strokeStyle=moved?'#ffe2a5':'#f2f2f2';ctx.stroke();
+  ctx.fillStyle='#f2f2f2';ctx.font='bold 14px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,p[0],p[1]);
  });
  const bad=countViolations(c);
  $('count').textContent='Internal enemy pairs: '+enemyPairs(c)+' | Violating members: '+(bad.length?bad.join(', '):'none');
