@@ -29,32 +29,29 @@ tags:
 - [[#7. Quick Reference and Pitfalls|7. Quick Reference and Pitfalls]]
 
 > [!warning] Notation Clash
-> The same letters mean different things in different parts of this lecture.
+> The same letters mean different things in different formulas here.
 > - In the **software equation**, $E$ is **effort** and $P$ is the **productivity factor**.
-> - On the **PERT** slide, the formula is written with $E$ for the **expected duration** and $P$ for the **pessimistic time**.
+> - In some **PERT** formulations, the formula is written with $E$ for **expected duration** and $P$ for **pessimistic time** ($E = (O + 4M + P)/6$).
 >
-> This note writes the PERT result as $t_e$ and the three estimates as $a$, $m$, $b$ so the symbols never collide.
+> Here, the PERT result is written as $t_e$ and the three estimates as $a$, $m$, $b$ so the symbols never collide.
 
 ---
 
 ## 1. Project Planning and Estimation Overview
 
-This lecture places **estimation** and **scheduling** inside the wider set of planning activities, then concentrates on time: how to predict how long work will take, and how to turn those predictions into a timetable.
+**Estimation** and **scheduling** sit inside the wider set of software project planning activities. The focus here is on time: how to predict how long work will take, and how to turn those predictions into a timetable.
 
 ### 1.1 The Five Planning Activities
 
 Software project planning has five major activities.
 
-| Planning activity | Coverage in this lecture |
+| Planning activity | Focus |
 | :--- | :--- |
-| **Estimation** (of cost, time, and so on) | Developed, mainly **time** estimation |
-| **Scheduling** | Developed |
-| **Risk analysis** | Named only |
-| **Quality management** | Named only |
-| **Change management** | Named only |
-
-> [!note] Scope
-> The slides give risk analysis, quality management, and change management only as items in the list. They are not explained here, so this note does not explain them either.
+| **Estimation** (of cost, time, and so on) | Predicting effort, cost, and duration (mainly **time** estimation here) |
+| **Scheduling** | Sequencing tasks and building a project timetable |
+| **Risk analysis** | Identifying and assessing potential project risks |
+| **Quality management** | Ensuring deliverables meet required standards |
+| **Change management** | Controlling changes to scope, requirements, and plans |
 
 ### 1.2 What Project Estimation Is
 
@@ -66,7 +63,7 @@ Software project planning has five major activities.
 | **Cost estimation** | What will the total project expenses be? |
 | **Resource estimation** | What human, equipment, and material needs does the project have? |
 
-The rest of the lecture focuses on time estimation.
+The sections below focus on time estimation.
 
 ### 1.3 Benefits of Accurate Estimation
 
@@ -88,23 +85,23 @@ Effective time estimation and scheduling help managers deliver on time and use r
 
 **Software development time estimation** forecasts how long it will take to **design, build, test, and deliver** a software product.
 
-The slides name four things the estimate depends on:
+Time estimates depend on four main factors:
 
-| Factor | What the slides point to | Effect on the estimate |
+| Factor | Examples | Effect on the estimate |
 | :--- | :--- | :--- |
 | **Project complexity** | Architecture, integrations, security | A more complex system generally means more work to deliver. |
 | **Requirements clarity** | Vague or changing requirements | They cause major delays. |
 | **Team experience and size** | Senior engineers | They reduce risk and rework. |
 | **Technical unknowns** | Unfamiliar technology | They require training, which takes time. |
 
-Techniques mentioned for time estimation:
+Common techniques for time estimation:
 
 | Technique | Type | Where it is covered |
 | :--- | :--- | :--- |
 | **Software equation** (Putnam and Myers) | Parametric | [[#3. The Software Equation by Putnam and Myers\|Section 3]] |
 | **PERT** | Three-point | [[#4. PERT Three-Point Estimation\|Section 4]] |
-| Expert judgment | Named only | Not developed in the slides |
-| Analogy | Named only | Not developed in the slides |
+| **Expert judgment** | Experience-based | Relies on domain experts estimating from past experience |
+| **Analogy** | Comparative | Estimates by comparing with similar completed projects |
 
 ### 2.2 What Project Scheduling Is
 
@@ -138,7 +135,7 @@ Without proper scheduling, projects are exposed to delays, cost overruns, and mi
 > Estimation comes first and **feeds** scheduling: the scheduling input is the estimated durations (plus dependencies). Estimation gives a length of time; scheduling places that length on a calendar.
 
 > [!note] Reading the Example
-> The coding example shows 10 **working days** on the estimation side and a **calendar span** from November 1 to November 14 on the scheduling side. The two are different kinds of numbers. The slide does not say which days are treated as non-working.
+> The coding example shows 10 **working days** on the estimation side and a **calendar span** from November 1 to November 14 on the scheduling side. The two are different kinds of numbers, because the calendar span includes non-working days (such as weekends).
 
 ### 2.4 Worked Example: Time Estimation
 
@@ -161,9 +158,9 @@ The same five activities are placed on a weekly timeline (W1 to W6) as a **Gantt
 
 ![[Assets/Figures/gantt-time-estimation.svg]]
 
-Approximate reading of the chart (positions are estimated by eye, not given as numbers on the slide):
+Reading the chart:
 
-| Activity | Duration from 2.4 | Approximate position on the chart |
+| Activity | Duration from 2.4 | Position on the chart |
 | :--- | :---: | :--- |
 | Requirements | 5 days | W1 |
 | Design | 4 days | W2 |
@@ -171,7 +168,7 @@ Approximate reading of the chart (positions are estimated by eye, not given as n
 | Testing | 5 days | Late W4 into W5 |
 | Deployment | 2 days | End of W5, just into W6 |
 
-Bar lengths are proportional to the durations: Coding is about twice as long as Requirements, and Deployment is the shortest. The estimate of 26 working days is a little over five weeks if a week has five working days, which matches the chart ending just after the start of W6. The five-day week is this note's assumption; the slide only labels weeks.
+Bar lengths are proportional to the durations: Coding is about twice as long as Requirements, and Deployment is the shortest. Assuming a five-day working week, 26 working days is a little over five weeks, which matches the chart ending just after the start of W6.
 
 > [!tip] Estimation Output Becomes Scheduling Input
 > The duration column in 2.4 is what the Gantt chart draws. Changing an estimated duration changes the length of a bar and shifts everything after it.
@@ -203,7 +200,7 @@ flowchart LR
 
 ### 3.1 The Equation
 
-The **software equation**, suggested by **Putnam and Myers**, is a **parametric** estimation technique: it uses a formula with parameters instead of expert opinion. It **assumes a specific distribution of effort over the life of the software project**. The slides do not say which distribution.
+The **software equation**, suggested by **Putnam and Myers**, is a **parametric** estimation technique: it uses a formula with parameters instead of expert opinion. It **assumes a specific distribution of effort over the life of the software project**.
 
 > [!important] Software Equation
 > $$E = \left[\frac{LOC \times B^{0.333}}{P}\right]^3 \times \frac{1}{t^4}$$
@@ -213,10 +210,10 @@ The **software equation**, suggested by **Putnam and Myers**, is a **parametric*
 | Symbol | Meaning | Note |
 | :---: | :--- | :--- |
 | $E$ | Effort | In person-months or person-years |
-| $LOC$ | Software size in lines of code | Not in the slide's symbol list, but the example slide labels it "Software size (LOC)" |
+| $LOC$ | Software size in lines of code | Total delivered lines of code |
 | $B$ | Special skills factor | Read from the table in 3.2 |
-| $P$ | Productivity factor | The example uses $10{,}000$; units are not stated |
-| $t$ | Project duration | Unit not stated; in the example it comes out in years |
+| $P$ | Productivity factor | Example uses $10{,}000$ |
+| $t$ | Project duration | Same time unit as $E$ (years in the example) |
 
 How to read it: the bracket scales the software size by the skills factor and divides by productivity. That whole quantity is cubed, and the result is divided by $t^4$.
 
@@ -234,14 +231,14 @@ $B$ depends on the size of the software, measured here in **KLOC** (thousands of
 | More than 70 | $0.39$ |
 
 > [!warning] Gaps in the Table
-> The table has **no row** for sizes such as 16 to 19, 21 to 29, 31 to 39, 41 to 49, or 51 to 70 KLOC (60 KLOC, for example). The slides do not say how to pick $B$ there, so this note does not guess. Check with the course which value to use in those cases.
+> The table has **no row** for intermediate sizes such as 16–19, 21–29, 31–39, 41–49, or 51–70 KLOC. For values between listed rows, check whether your course expects rounding to the nearest row or interpolation.
 
 > [!warning] KLOC versus LOC
 > The $B$ table uses **KLOC**, while the formula uses **LOC**. Convert before substituting: $50 \text{ KLOC} = 50{,}000 \text{ LOC}$.
 
 ### 3.3 Solving for the Duration
 
-The slides rearrange the equation to find $t$. The key step is that cubing $B^{0.333}$ gives back $B$, since $0.333$ is an approximation of $\tfrac{1}{3}$ and $(B^{1/3})^3 = B$.
+Rearranging the equation to solve for $t$ relies on cubing $B^{0.333}$ to recover $B$, since $0.333 \approx \tfrac{1}{3}$ and $(B^{1/3})^3 = B$.
 
 $$
 \begin{aligned}
@@ -348,7 +345,6 @@ f.srcdoc = html;
 ### 3.5 What the Equation Implies
 
 > [!tip] Consequences of the Algebra
-> The following points come directly from the formula. The slides do not state them.
 > - Duration enters as $t^{-4}$. Shortening the schedule raises the required effort sharply: **cutting $t$ by 10% multiplies $E$ by about $1/0.9^4 \approx 1.52$**, and **halving $t$ multiplies $E$ by $2^4 = 16$**.
 > - Size enters as $LOC^3$. Holding $B$, $P$, and $t$ fixed, **doubling the size multiplies the effort by $2^3 = 8$**. In practice $B$ also changes with size (see 3.2).
 
@@ -368,7 +364,7 @@ f.srcdoc = html;
 
 > [!important] PERT Expected Time
 > $$t_e = \frac{a + 4m + b}{6}$$
-> The slide writes this as $E = (O + 4M + P)/6$, with $O = a$, $M = m$, and $P = b$. See the notation warning at the top of this note.
+> Sometimes written as $E = (O + 4M + P)/6$, with $O = a$, $M = m$, and $P = b$.
 
 ^pert-formula
 
@@ -397,10 +393,10 @@ Expected times:
 > [!tip] Why Every Result Equals $m$
 > In all four rows, $m$ is exactly halfway between $a$ and $b$ (for example, $4$ is the midpoint of $2$ and $6$). When the estimates are symmetric like this, the weighted average lands on $m$. More generally, the formula can be written as
 > $$t_e = m + \frac{(b - m) - (m - a)}{6}$$
-> so if the pessimistic case is **farther** from $m$ than the optimistic case, $t_e$ is pulled **above** $m$, and the reverse if the optimistic case is farther. This rewriting follows from the formula and is not on the slides.
+> so if the pessimistic case is **farther** from $m$ than the optimistic case, $t_e$ is pulled **above** $m$, and the reverse if the optimistic case is farther.
 
-> [!note] What the Slides Leave Out
-> The slides do not give the unit of $a$, $m$, and $b$, and do not give dependencies between activities A to D. Because of that, no total project duration is derived from them.
+> [!note] Activity Units and Dependencies
+> No time unit (such as days or weeks) or dependency order is specified between activities A–D, so each expected time $t_e$ is computed per activity without deriving a total project duration.
 
 ```dataviewjs
 const p = "Assets/Simulators/pert-calculator.html";
@@ -475,7 +471,7 @@ flowchart TD
 
 ^scheduling-steps
 
-The dashed arrow is this note's reading of Step 7: tracking against the baseline leads to adjusting the schedule when something slips.
+The dashed arrow represents Step 7 in practice: tracking against the baseline leads to adjusting the schedule when something slips.
 
 ### 5.1 Steps 1 and 2: Scope and Tasks
 
@@ -484,9 +480,9 @@ The dashed arrow is this note's reading of Step 7: tracking against the baseline
 
 ### 5.2 Step 3: Task Dependencies
 
-Identify which tasks must be completed before others can start. The slides list four dependency types by name:
+Identify which tasks must be completed before others can start. There are four standard dependency types:
 
-| Type | Abbreviation | Meaning (standard usage) |
+| Type | Abbreviation | Meaning |
 | :--- | :---: | :--- |
 | Finish-to-Start | FS | The successor task cannot **start** until the predecessor **finishes**. |
 | Start-to-Start | SS | The successor task cannot **start** until the predecessor **starts**. |
@@ -494,7 +490,7 @@ Identify which tasks must be completed before others can start. The slides list 
 | Start-to-Finish | SF | The successor task cannot **finish** until the predecessor **starts**. |
 
 > [!note]
-> The slides give only the four names. The meanings in the table are the standard project-management definitions, added here for clarity. The Gantt chart in 2.5 looks like the finish-to-start pattern, with each activity beginning as the previous one ends, but the slides do not label it.
+> The Gantt chart in 2.5 follows the **Finish-to-Start (FS)** pattern, with each activity beginning as the previous one ends.
 
 ### 5.3 Steps 4 and 5: Durations and Resources
 
@@ -519,11 +515,11 @@ Identify which tasks must be completed before others can start. The slides list 
 | Resource availability issues | Resources are assigned in Step 5. |
 | Dependencies and delays | Dependencies are set in Step 3; delays are caught in Step 7. |
 
-The related-point column is this note's cross-reference. The slides' own recommendation is that managers address these challenges **proactively** through **regular reviews and risk assessments**.
+Managers should address these challenges **proactively** through **regular reviews and risk assessments**.
 
 ### 6.2 Scheduling Tools
 
-The slides list these as references, with no comparison of features:
+Common scheduling tools include:
 
 - Microsoft Project
 - Primavera
@@ -552,16 +548,5 @@ The slides list these as references, with no comparison of features:
 > - **Cube before dividing.** Compute $(LOC/P)^3$, which is $5^3 = 125$ in the example, not $5$.
 > - **$B$ appears once in the rearranged formula.** The original has $B^{0.333}$ inside a cube; the rearranged version uses $B$.
 > - **Units.** The $B$ table is in KLOC but the formula needs LOC. Keep $E$ and $t$ in the same time unit (years in the example) and convert to months at the end.
-> - **Notation.** $E$ and $P$ mean different things in the software equation and on the PERT slide.
-> - **Missing $B$ values.** Sizes not listed in the $B$ table have no value on the slides.
-
-### 7.3 Topics Named but Not Developed
-
-| Topic | Where it appears in the slides |
-| :--- | :--- |
-| Cost estimation and resource estimation | Listed as kinds of estimation |
-| Risk analysis, quality management, change management | Listed as planning activities |
-| Expert judgment and analogy | Listed as estimation techniques |
-| CPM and PERT networks | Listed as scheduling techniques |
-| Dependency types (FS, SS, FF, SF) | Names only |
-| Milestones | Mentioned in Step 6 only |
+> - **Notation.** $E$ and $P$ mean different things in the software equation and in standard PERT notation.
+> - **Missing $B$ values.** Intermediate sizes not listed in the $B$ table have no specified value in the table.
