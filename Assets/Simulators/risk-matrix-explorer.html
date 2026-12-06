@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Risk Matrix Explorer</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="simulators.css">
+  <style>
+    :root {
+      --rm-severe-bg: #fda4af;
+      --rm-severe-fg: #881337;
+      --rm-high-bg: #fef08a;
+      --rm-high-fg: #713f12;
+      --rm-major-bg: #e9d5ff;
+      --rm-major-fg: #581c87;
+      --rm-sig-bg: #bae6fd;
+      --rm-sig-fg: #0c4a6e;
+      --rm-mod-bg: #bbf7d0;
+      --rm-mod-fg: #14532d;
+      --rm-low-bg: #e2e8f0;
+      --rm-low-fg: #334155;
+      --rm-vlow-bg: #64748b;
+      --rm-vlow-fg: #ffffff;
+      --rm-prob-bg: #dbeafe;
+      --rm-prob-fg: #1e3a8a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --rm-severe-bg: rgba(244, 63, 94, 0.28);
+        --rm-severe-fg: #fda4af;
+        --rm-high-bg: rgba(234, 179, 8, 0.24);
+        --rm-high-fg: #fde047;
+        --rm-major-bg: rgba(168, 85, 247, 0.26);
+        --rm-major-fg: #e9d5ff;
+        --rm-sig-bg: rgba(56, 189, 248, 0.22);
+        --rm-sig-fg: #bae6fd;
+        --rm-mod-bg: rgba(34, 197, 94, 0.22);
+        --rm-mod-fg: #bbf7d0;
+        --rm-low-bg: rgba(148, 163, 184, 0.2);
+        --rm-low-fg: #e2e8f0;
+        --rm-vlow-bg: rgba(71, 85, 105, 0.42);
+        --rm-vlow-fg: #cbd5e1;
+        --rm-prob-bg: rgba(59, 130, 246, 0.18);
+        --rm-prob-fg: #bfdbfe;
+      }
+    }
+
+    .panel {
+      padding: 14px 16px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .selectors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .matrix-scroll {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .matrix-grid {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: separate;
+      border-spacing: 4px;
+      table-layout: fixed;
+    }
+
+    .matrix-grid th,
+    .matrix-grid td {
+      border-radius: 8px;
+      text-align: center;
+      vertical-align: middle;
+      padding: 7px 6px;
+      font-size: 12.5px;
+      line-height: 1.25;
+      transition: transform 0.1s, box-shadow 0.12s, opacity 0.15s;
+    }
+
+    .matrix-grid th.corner {
+      background: var(--chip);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      width: 118px;
+    }
+
+    .matrix-grid th.imp-hdr {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .imp-0 { background: var(--rm-severe-bg); color: var(--rm-severe-fg); }
+    .imp-1 { background: var(--orange-bg); color: var(--orange); }
+    .imp-2 { background: var(--rm-high-bg); color: var(--rm-high-fg); }
+    .imp-3 { background: var(--rm-mod-bg); color: var(--rm-mod-fg); }
+    .imp-4 { background: var(--green-bg); color: var(--green); }
+
+    .matrix-grid th.prob-hdr {
+      background: var(--rm-prob-bg);
+      color: var(--rm-prob-fg);
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+    }
+
+    .matrix-grid td.cell {
+      cursor: pointer;
+      font-weight: 700;
+      min-height: 52px;
+      height: 54px;
+      position: relative;
+      border: 2px solid transparent;
+      user-select: none;
+    }
+
+    .matrix-grid td.cell:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .matrix-grid td.cell.dimmed {
+      opacity: 0.25;
+    }
+
+    .matrix-grid td.cell.selected {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--text);
+      z-index: 2;
+    }
+
+    .r-Severe { background: var(--rm-severe-bg); color: var(--rm-severe-fg); }
+    .r-High { background: var(--rm-high-bg); color: var(--rm-high-fg); }
+    .r-Major { background: var(--rm-major-bg); color: var(--rm-major-fg); }
+    .r-Significant { background: var(--rm-sig-bg); color: var(--rm-sig-fg); }
+    .r-Moderate { background: var(--rm-mod-bg); color: var(--rm-mod-fg); }
+    .r-Low { background: var(--rm-low-bg); color: var(--rm-low-fg); }
+    .r-Verylow { background: var(--rm-vlow-bg); color: var(--rm-vlow-fg); }
+
+    .cell-dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 4px;
+    }
+
+    .cell-dot {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .cell-dot {
+        background: rgba(255, 255, 255, 0.88);
+        color: #111827;
+      }
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .combo-list {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .combo-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--text);
+      cursor: pointer;
+      border: 1px solid var(--line);
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .combo-pill:hover {
+      background: var(--chip-h);
+    }
+
+    .combo-pill.active-combo {
+      border-color: var(--text);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .plotter-form {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: end;
+    }
+
+    .field input[type="text"] {
+      width: 100%;
+      background: var(--inner);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input[type="text"]:focus {
+      border-color: var(--blue);
+    }
+
+    .risk-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .risk-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--chip);
+      font-size: 13px;
+    }
+
+    .risk-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .risk-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--inner);
+      flex-shrink: 0;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .risk-tag {
+        color: #ffffff;
+      }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .risk-tag {
+        color: #111827;
+      }
+    }
+
+    .risk-name {
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .risk-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .rating-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .del-btn {
+      min-height: 28px;
+      padding: 2px 9px;
+      font-size: 13px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .del-btn:hover {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: transparent;
+    }
+
+    .empty-msg {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 6px 2px;
+    }
+
+    @media (max-width: 640px) {
+      .selectors,
+      .summary-grid,
+      .plotter-form {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap wrap-wide">
+    <!-- Rating filter chips -->
+    <div class="chips" id="filter-chips"></div>
+
+    <!-- Main Matrix Panel -->
+    <div class="panel">
+      <div class="top-bar">
+        <span class="section-title">5 × 5 Risk Matrix</span>
+        <span class="badge info" id="treatment-badge">Include in management plan</span>
+      </div>
+
+      <div class="selectors">
+        <div class="field">
+          <div class="field-head">
+            <span>Probability (Row)</span>
+            <span class="field-sub">Highest to lowest</span>
+          </div>
+          <select id="sel-prob" onchange="onSelectChange()"></select>
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <span>Impact (Column)</span>
+            <span class="field-sub">Highest to lowest</span>
+          </div>
+          <select id="sel-imp" onchange="onSelectChange()"></select>
+        </div>
+      </div>
+
+      <div class="matrix-scroll">
+        <table class="matrix-grid" id="matrix-table"></table>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat">
+          <span class="stat-lbl">Selected Cell</span>
+          <span class="stat-val" id="out-pair" style="font-size:15px;">Likely × Very high</span>
+        </div>
+        <div class="stat primary">
+          <span class="stat-lbl">Matrix Rating</span>
+          <span class="stat-val" id="out-rating">High</span>
+        </div>
+        <div class="stat">
+          <span class="stat-lbl">Treatment Guidance</span>
+          <span class="stat-val" id="out-treat" style="font-size:14px;">Management plan</span>
+        </div>
+      </div>
+
+      <div class="combo-list" id="combo-list"></div>
+    </div>
+
+    <!-- Second Panel: Project Risk Plotter -->
+    <div class="panel">
+      <div class="top-bar">
+        <span class="section-title">Plot Project Risks on the Matrix</span>
+        <div class="bar">
+          <button class="btn-blue" onclick="loadSampleRisks()">Load Sample Risks</button>
+          <button onclick="clearRisks()">Clear</button>
+        </div>
+      </div>
+
+      <div class="plotter-form">
+        <div class="field">
+          <div class="field-head"><span>Risk Name</span></div>
+          <input id="risk-name" type="text" placeholder="e.g., Key developer unavailable" onkeydown="if(event.key==='Enter') addRisk()">
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Probability</span></div>
+          <select id="add-prob"></select>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Impact</span></div>
+          <select id="add-imp"></select>
+        </div>
+        <button class="btn-green" onclick="addRisk()">+ Plot Risk</button>
+      </div>
+
+      <div class="risk-list" id="risk-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const PROBS = ['Almost certain', 'Likely', 'Moderate', 'Unlikely', 'Rare'];
+    const IMPS = ['Extreme', 'Very high', 'Moderate', 'Low', 'Negligible'];
+    const MATRIX = [
+      ['Severe',      'Severe',      'High',        'Major',       'Moderate'],
+      ['Severe',      'High',        'Major',       'Significant', 'Moderate'],
+      ['High',        'Major',       'Significant', 'Moderate',    'Low'],
+      ['Major',       'Significant', 'Moderate',    'Low',         'Very low'],
+      ['Significant', 'Moderate',    'Low',         'Very low',    'Very low']
+    ];
+    const RATINGS = ['Severe', 'High', 'Major', 'Significant', 'Moderate', 'Low', 'Very low'];
+
+    let selR = 1; // Likely
+    let selC = 1; // Very high
+    let activeFilter = 'All';
+    let nextId = 1;
+    let plottedRisks = [
+      { id: nextId++, name: 'Skills shortage in hiring', r: 1, c: 0 },
+      { id: nextId++, name: 'Requirements rework', r: 2, c: 1 },
+      { id: nextId++, name: 'Minor UI copy typo', r: 4, c: 3 }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const ratingClass = r => 'r-' + r.replace(/\s+/g, '');
+
+    function countByRating() {
+      const counts = {};
+      RATINGS.forEach(r => counts[r] = []);
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          counts[MATRIX[r][c]].push({ r, c, prob: PROBS[r], imp: IMPS[c] });
+        }
+      }
+      return counts;
+    }
+
+    const RATING_CELLS = countByRating();
+
+    function populateSelects() {
+      ['sel-prob', 'add-prob'].forEach(id => {
+        const el = $(id);
+        el.innerHTML = PROBS.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+      });
+      ['sel-imp', 'add-imp'].forEach(id => {
+        const el = $(id);
+        el.innerHTML = IMPS.map((im, i) => `<option value="${i}">${im}</option>`).join('');
+      });
+      $('sel-prob').value = selR;
+      $('sel-imp').value = selC;
+      $('add-prob').value = 2;
+      $('add-imp').value = 2;
+    }
+
+    function renderChips() {
+      const container = $('filter-chips');
+      const items = [{ label: 'All (25)', key: 'All' }].concat(
+        RATINGS.map(rt => ({ label: `${rt} (${RATING_CELLS[rt].length})`, key: rt }))
+      );
+      container.innerHTML = items.map(it =>
+        `<button class="${activeFilter === it.key ? 'active' : ''}" onclick="setFilter('${it.key}')">${it.label}</button>`
+      ).join('');
+    }
+
+    function setFilter(key) {
+      activeFilter = key;
+      renderChips();
+      renderMatrix();
+    }
+
+    function selectCell(r, c) {
+      selR = r;
+      selC = c;
+      $('sel-prob').value = r;
+      $('sel-imp').value = c;
+      renderAll();
+    }
+
+    function onSelectChange() {
+      selR = parseInt($('sel-prob').value, 10);
+      selC = parseInt($('sel-imp').value, 10);
+      renderAll();
+    }
+
+    function renderMatrix() {
+      const tbl = $('matrix-table');
+      let html = '<thead><tr><th class="corner">Probability \\ Impact</th>';
+      IMPS.forEach((imp, c) => {
+        html += `<th class="imp-hdr imp-${c}">${imp}</th>`;
+      });
+      html += '</tr></thead><tbody>';
+
+      for (let r = 0; r < 5; r++) {
+        html += `<tr><th class="prob-hdr">${PROBS[r]}</th>`;
+        for (let c = 0; c < 5; c++) {
+          const rating = MATRIX[r][c];
+          const isSel = (r === selR && c === selC);
+          const dimmed = (activeFilter !== 'All' && rating !== activeFilter);
+          const cellRisks = plottedRisks.filter(x => x.r === r && x.c === c);
+          const dots = cellRisks.length
+            ? `<div class="cell-dots">${cellRisks.map(x => `<span class="cell-dot" title="${escapeHtml(x.name)}">R${x.id}</span>`).join('')}</div>`
+            : '';
+          html += `<td class="cell ${ratingClass(rating)} ${isSel ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectCell(${r},${c})">${rating}${dots}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody>';
+      tbl.innerHTML = html;
+    }
+
+    function renderSummary() {
+      const rating = MATRIX[selR][selC];
+      const accept = (rating === 'Low' || rating === 'Very low');
+      $('out-pair').textContent = `${PROBS[selR]} × ${IMPS[selC]}`;
+      $('out-rating').textContent = rating;
+      $('out-rating').style.color = accept ? 'var(--green)' : 'var(--orange)';
+      $('out-treat').textContent = accept ? 'Accept + monitor' : 'Management plan';
+
+      const badge = $('treatment-badge');
+      badge.className = accept ? 'badge ok' : 'badge warn';
+      badge.textContent = accept
+        ? `${rating}: normally accepted with ongoing monitoring`
+        : `${rating}: catalogue in management plan with treatment`;
+
+      const combos = RATING_CELLS[rating];
+      const listEl = $('combo-list');
+      listEl.innerHTML = `<span style="font-size:12.5px;color:var(--muted);font-weight:600;">Cells rated ${rating} (${combos.length}):</span>` +
+        combos.map(cb => {
+          const isCur = cb.r === selR && cb.c === selC;
+          return `<span class="combo-pill ${isCur ? 'active-combo' : ''}" onclick="selectCell(${cb.r},${cb.c})">(${cb.prob}, ${cb.imp})</span>`;
+        }).join('');
+    }
+
+    function addRisk() {
+      const nameEl = $('risk-name');
+      const name = nameEl.value.trim();
+      if (!name) {
+        nameEl.focus();
+        return;
+      }
+      const r = parseInt($('add-prob').value, 10);
+      const c = parseInt($('add-imp').value, 10);
+      plottedRisks.push({ id: nextId++, name, r, c });
+      nameEl.value = '';
+      selR = r;
+      selC = c;
+      $('sel-prob').value = r;
+      $('sel-imp').value = c;
+      renderAll();
+    }
+
+    function removeRisk(id) {
+      plottedRisks = plottedRisks.filter(x => x.id !== id);
+      renderAll();
+    }
+
+    function clearRisks() {
+      plottedRisks = [];
+      renderAll();
+    }
+
+    function loadSampleRisks() {
+      nextId = 1;
+      plottedRisks = [
+        { id: nextId++, name: 'Skills shortage in hiring', r: 1, c: 0 },
+        { id: nextId++, name: 'Budget cuts force scope reduction', r: 3, c: 0 },
+        { id: nextId++, name: 'Requirements rework', r: 2, c: 1 },
+        { id: nextId++, name: 'Database throughput shortfall', r: 2, c: 2 },
+        { id: nextId++, name: 'Minor UI copy typo', r: 4, c: 3 }
+      ];
+      renderAll();
+    }
+
+    function renderRiskList() {
+      const listEl = $('risk-list');
+      if (!plottedRisks.length) {
+        listEl.innerHTML = '<div class="empty-msg">No risks plotted yet. Add one above or click "Load Sample Risks".</div>';
+        return;
+      }
+      const sorted = [...plottedRisks].sort((a, b) => {
+        const ra = RATINGS.indexOf(MATRIX[a.r][a.c]);
+        const rb = RATINGS.indexOf(MATRIX[b.r][b.c]);
+        return ra !== rb ? ra - rb : a.id - b.id;
+      });
+      listEl.innerHTML = sorted.map(item => {
+        const rating = MATRIX[item.r][item.c];
+        return `
+          <div class="risk-item">
+            <div class="risk-left">
+              <span class="risk-tag">R${item.id}</span>
+              <span class="risk-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+            </div>
+            <div class="risk-meta">
+              <span style="font-size:12px;color:var(--muted);">${PROBS[item.r]} × ${IMPS[item.c]}</span>
+              <span class="rating-chip ${ratingClass(rating)}">${rating}</span>
+              <button class="del-btn" onclick="removeRisk(${item.id})" title="Remove">×</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function renderAll() {
+      renderChips();
+      renderMatrix();
+      renderSummary();
+      renderRiskList();
+    }
+
+    populateSelects();
+    renderAll();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Risk Profile Calculator</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="simulators.css">
+  <style>
+    .panel {
+      padding: 14px 16px;
+    }
+
+    .top-bar {
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table.profile-tbl {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.profile-tbl th {
+      background: var(--table-head);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--table-line);
+    }
+
+    table.profile-tbl td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--table-line);
+      vertical-align: middle;
+    }
+
+    table.profile-tbl tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-1 {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .cell-input,
+    .cell-select {
+      width: 100%;
+      background: var(--inner);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 8px;
+      min-height: 32px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .cell-select {
+      background-color: var(--chip);
+      font-weight: 600;
+    }
+
+    .cell-input:focus,
+    .cell-select:focus {
+      border-color: var(--blue);
+    }
+
+    .weight-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 78px;
+    }
+
+    .weight-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .weight-val {
+      font-weight: 700;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .w-high { background: var(--red-bg); color: var(--red); }
+    .w-med  { background: var(--orange-bg); color: var(--orange); }
+    .w-low  { background: var(--blue-bg); color: var(--blue); }
+    .w-min  { background: var(--green-bg); color: var(--green); }
+
+    .weight-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--chip);
+      overflow: hidden;
+    }
+
+    .weight-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.2s;
+    }
+
+    .del-btn {
+      min-height: 30px;
+      padding: 2px 9px;
+      font-size: 13px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .del-btn:hover {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: transparent;
+    }
+
+    .add-grid {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr 1fr 1.2fr auto;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: end;
+    }
+
+    .field input[type="text"] {
+      width: 100%;
+      background: var(--inner);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 9px;
+      outline: none;
+    }
+
+    .field input[type="text"]:focus {
+      border-color: var(--blue);
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 18px 12px !important;
+      font-size: 13px;
+    }
+
+    @media (max-width: 680px) {
+      .add-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap wrap-wide">
+    <div class="chips" id="preset-chips">
+      <button class="active" onclick="loadProjectSample(this)">Project Sample (5 risks)</button>
+      <button onclick="loadIllustration(this)">Illustration (Risk X &amp; Y)</button>
+      <button onclick="clearAll(this)">Clear Table</button>
+    </div>
+
+    <div class="panel">
+      <div class="top-bar">
+        <div class="formula" id="main-formula"></div>
+        <span class="badge info">Auto-sorted highest to lowest weighting</span>
+      </div>
+
+      <div class="results-row">
+        <div class="stat">
+          <span class="stat-lbl">Risks Tracked</span>
+          <span class="stat-val" id="stat-count">0</span>
+        </div>
+        <div class="stat primary">
+          <span class="stat-lbl">Highest Weighting</span>
+          <span class="stat-val" id="stat-max">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-lbl">Average Weighting</span>
+          <span class="stat-val" id="stat-avg">—</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="profile-tbl">
+          <thead>
+            <tr>
+              <th style="width:60px;">Rank</th>
+              <th>Risk Description</th>
+              <th style="width:142px;">Impact (1–5)</th>
+              <th style="width:152px;">Likelihood (1–5)</th>
+              <th style="width:105px;">Weighting</th>
+              <th style="width:150px;">Risk Owner</th>
+              <th style="width:48px;"></th>
+            </tr>
+          </thead>
+          <tbody id="tbl-body"></tbody>
+        </table>
+      </div>
+
+      <div class="add-grid">
+        <div class="field">
+          <div class="field-head"><span>New Risk Description</span></div>
+          <input id="new-desc" type="text" placeholder="Describe the risk, cause, and effect" onkeydown="if(event.key==='Enter') addRisk()">
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Impact</span></div>
+          <select id="new-imp"></select>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Likelihood</span></div>
+          <select id="new-lik"></select>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Owner</span></div>
+          <input id="new-owner" type="text" placeholder="e.g., Tech Lead" onkeydown="if(event.key==='Enter') addRisk()">
+        </div>
+        <button class="btn-green" onclick="addRisk()">+ Add Risk</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMPACT_LABELS = {
+      1: '1 (Minor)',
+      2: '2 (Moderate)',
+      3: '3 (Serious)',
+      4: '4 (Major)',
+      5: '5 (Catastrophic)'
+    };
+    const LIKELIHOOD_LABELS = {
+      1: '1 (Remote)',
+      2: '2 (Unlikely)',
+      3: '3 (Possible)',
+      4: '4 (Likely)',
+      5: '5 (Unavoidable)'
+    };
+
+    const $ = id => document.getElementById(id);
+
+    let nextId = 1;
+    let rows = [];
+
+    function mini(src) {
+      return src
+        .replace(/\\text\{([^}]*)\}/g, '$1')
+        .replace(/\\times/g, '×')
+        .replace(/\{|\}/g, '');
+    }
+
+    function rich(el, str) {
+      el.innerHTML = '';
+      str.split('$').forEach((part, i) => {
+        if (i % 2 === 0) { el.appendChild(document.createTextNode(part)); return; }
+        const s = document.createElement('span');
+        if (window.katex) {
+          try { katex.render(part, s, { throwOnError: false, output: 'html' }); el.appendChild(s); return; } catch (e) { }
+        }
+        s.className = 'm';
+        s.textContent = mini(part);
+        el.appendChild(s);
+      });
+    }
+
+    function setActiveChip(btn) {
+      document.querySelectorAll('#preset-chips button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function clearChipActive() {
+      document.querySelectorAll('#preset-chips button').forEach(b => b.classList.remove('active'));
+    }
+
+    function populateNewSelects() {
+      $('new-imp').innerHTML = [1, 2, 3, 4, 5].map(v => `<option value="${v}">${IMPACT_LABELS[v]}</option>`).join('');
+      $('new-lik').innerHTML = [1, 2, 3, 4, 5].map(v => `<option value="${v}">${LIKELIHOOD_LABELS[v]}</option>`).join('');
+      $('new-imp').value = 3;
+      $('new-lik').value = 3;
+    }
+
+    function sortRows() {
+      rows.sort((a, b) => {
+        const wa = a.impact * a.likelihood;
+        const wb = b.impact * b.likelihood;
+        if (wb !== wa) return wb - wa;
+        if (b.impact !== a.impact) return b.impact - a.impact;
+        return a.id - b.id;
+      });
+    }
+
+    function weightClass(w) {
+      if (w >= 15) return { cls: 'w-high', color: 'var(--red)' };
+      if (w >= 10) return { cls: 'w-med', color: 'var(--orange)' };
+      if (w >= 5) return { cls: 'w-low', color: 'var(--blue)' };
+      return { cls: 'w-min', color: 'var(--green)' };
+    }
+
+    function escapeAttr(s) {
+      return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function updateField(id, field, val) {
+      clearChipActive();
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      row[field] = val;
+    }
+
+    function updateScore(id, field, val) {
+      clearChipActive();
+      const row = rows.find(r => r.id === id);
+      if (!row) return;
+      row[field] = parseInt(val, 10);
+      sortRows();
+      render();
+    }
+
+    function removeRow(id) {
+      clearChipActive();
+      rows = rows.filter(r => r.id !== id);
+      render();
+    }
+
+    function addRisk() {
+      const descEl = $('new-desc');
+      const desc = descEl.value.trim();
+      if (!desc) {
+        descEl.focus();
+        return;
+      }
+      clearChipActive();
+      const impact = parseInt($('new-imp').value, 10);
+      const likelihood = parseInt($('new-lik').value, 10);
+      const owner = $('new-owner').value.trim() || 'Unassigned';
+      rows.push({ id: nextId++, desc, impact, likelihood, owner });
+      descEl.value = '';
+      $('new-owner').value = '';
+      sortRows();
+      render();
+    }
+
+    function render() {
+      const tbody = $('tbl-body');
+      $('stat-count').textContent = rows.length;
+
+      if (!rows.length) {
+        $('stat-max').textContent = '—';
+        $('stat-avg').textContent = '—';
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-row">No risks in profile yet. Add one below or pick a preset above.</td></tr>';
+        return;
+      }
+
+      const weights = rows.map(r => r.impact * r.likelihood);
+      const maxW = Math.max(...weights);
+      const avgW = weights.reduce((s, w) => s + w, 0) / weights.length;
+      $('stat-max').textContent = `${maxW} / 25`;
+      $('stat-avg').textContent = avgW.toFixed(1);
+
+      tbody.innerHTML = rows.map((row, idx) => {
+        const w = row.impact * row.likelihood;
+        const pct = (w / 25) * 100;
+        const wc = weightClass(w);
+        const impOpts = [1, 2, 3, 4, 5].map(v =>
+          `<option value="${v}" ${row.impact === v ? 'selected' : ''}>${IMPACT_LABELS[v]}</option>`
+        ).join('');
+        const likOpts = [1, 2, 3, 4, 5].map(v =>
+          `<option value="${v}" ${row.likelihood === v ? 'selected' : ''}>${LIKELIHOOD_LABELS[v]}</option>`
+        ).join('');
+
+        return `
+          <tr>
+            <td><span class="rank-pill ${idx === 0 ? 'rank-1' : ''}">#${idx + 1}</span></td>
+            <td><input class="cell-input" type="text" value="${escapeAttr(row.desc)}" oninput="updateField(${row.id}, 'desc', this.value)"></td>
+            <td><select class="cell-select" onchange="updateScore(${row.id}, 'impact', this.value)">${impOpts}</select></td>
+            <td><select class="cell-select" onchange="updateScore(${row.id}, 'likelihood', this.value)">${likOpts}</select></td>
+            <td>
+              <div class="weight-box">
+                <div class="weight-top">
+                  <span class="weight-val ${wc.cls}">${w}</span>
+                  <span style="font-size:11px;color:var(--muted);">${row.impact}×${row.likelihood}</span>
+                </div>
+                <div class="weight-bar"><div class="weight-fill" style="width:${pct}%;background:${wc.color};"></div></div>
+              </div>
+            </td>
+            <td><input class="cell-input" type="text" value="${escapeAttr(row.owner)}" oninput="updateField(${row.id}, 'owner', this.value)"></td>
+            <td><button class="del-btn" onclick="removeRow(${row.id})" title="Remove">×</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function loadProjectSample(btn) {
+      setActiveChip(btn);
+      nextId = 1;
+      rows = [
+        { id: nextId++, desc: 'Required specialist staff cannot be recruited on time', impact: 5, likelihood: 4, owner: 'Project Manager' },
+        { id: nextId++, desc: 'Requirements changes trigger major design rework', impact: 4, likelihood: 3, owner: 'Product Owner' },
+        { id: nextId++, desc: 'Database throughput misses target under peak load', impact: 4, likelihood: 3, owner: 'Database Lead' },
+        { id: nextId++, desc: 'Reused software components contain functional defects', impact: 3, likelihood: 3, owner: 'Tech Lead' },
+        { id: nextId++, desc: 'Staff training delayed for new framework', impact: 2, likelihood: 3, owner: 'Engineering Lead' }
+      ];
+      sortRows();
+      render();
+    }
+
+    function loadIllustration(btn) {
+      setActiveChip(btn);
+      nextId = 1;
+      rows = [
+        { id: nextId++, desc: 'Risk X (higher impact, moderate likelihood)', impact: 4, likelihood: 3, owner: 'Engineering Lead' },
+        { id: nextId++, desc: 'Risk Y (lower impact, unavoidable likelihood)', impact: 2, likelihood: 5, owner: 'QA Lead' }
+      ];
+      sortRows();
+      render();
+    }
+
+    function clearAll(btn) {
+      setActiveChip(btn);
+      rows = [];
+      render();
+    }
+
+    rich($('main-formula'), `$\\text{Weighting} = \\text{Impact} \\times \\text{Likelihood} \\quad (1 \\text{ to } 25)$`);
+    populateNewSelects();
+    loadProjectSample(document.querySelector('#preset-chips button'));
+  </script>
+</body>
+
+</html>

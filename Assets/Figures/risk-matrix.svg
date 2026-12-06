@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="820" height="430" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <!-- Title -->
+  <text x="24" y="32" font-size="16" font-weight="700" fill="#0f172a">5 × 5 Risk Assessment Matrix</text>
+  <text x="796" y="32" font-size="12" font-weight="500" fill="#64748b" text-anchor="end">Rating = f(Probability, Impact)</text>
+
+  <!-- Axis Super-Headers -->
+  <text x="488" y="60" font-size="12.5" font-weight="700" fill="#334155" text-anchor="middle" letter-spacing="0.04em">IMPACT (CONSEQUENCE)</text>
+
+  <!-- Grid Origin: left label col x=24..180 (w=156), 5 matrix cols x=180..796 (each w=123.2, let's use exact w=122, total 610 -> x=184..794) -->
+  <!-- Row heights: header y=70..112 (h=42), 5 rows h=50 each -> y=112..362 -->
+
+  <!-- Top-left corner cell -->
+  <rect x="24" y="70" width="160" height="42" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="104" y="96" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="middle">Probability \ Impact</text>
+
+  <!-- Impact Column Headers (Red to Green) -->
+  <g font-size="13" font-weight="700" text-anchor="middle">
+    <!-- Extreme -->
+    <rect x="184" y="70" width="122" height="42" fill="#fca5a5" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="245" y="96" fill="#7f1d1d">Extreme</text>
+    <!-- Very high -->
+    <rect x="306" y="70" width="122" height="42" fill="#fdba74" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="367" y="96" fill="#7c2d12">Very high</text>
+    <!-- Moderate -->
+    <rect x="428" y="70" width="122" height="42" fill="#fde68a" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="489" y="96" fill="#78350f">Moderate</text>
+    <!-- Low -->
+    <rect x="550" y="70" width="122" height="42" fill="#bef264" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="611" y="96" fill="#365314">Low</text>
+    <!-- Negligible -->
+    <rect x="672" y="70" width="122" height="42" fill="#86efac" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="733" y="96" fill="#14532d">Negligible</text>
+  </g>
+
+  <!-- Probability Row Headers (Blue) -->
+  <g font-size="13" font-weight="700" fill="#1e3a8a" text-anchor="middle">
+    <rect x="24" y="112" width="160" height="50" fill="#bfdbfe" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="104" y="142">Almost certain</text>
+
+    <rect x="24" y="162" width="160" height="50" fill="#bfdbfe" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="104" y="192">Likely</text>
+
+    <rect x="24" y="212" width="160" height="50" fill="#bfdbfe" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="104" y="242">Moderate</text>
+
+    <rect x="24" y="262" width="160" height="50" fill="#bfdbfe" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="104" y="292">Unlikely</text>
+
+    <rect x="24" y="312" width="160" height="50" fill="#bfdbfe" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="104" y="342">Rare</text>
+  </g>
+
+  <!-- Matrix Cells -->
+  <g font-size="13" font-weight="700" text-anchor="middle">
+    <!-- Row 1: Almost certain -->
+    <rect x="184" y="112" width="122" height="50" fill="#fda4af" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="245" y="142" fill="#881337">Severe</text>
+
+    <rect x="306" y="112" width="122" height="50" fill="#fda4af" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="367" y="142" fill="#881337">Severe</text>
+
+    <rect x="428" y="112" width="122" height="50" fill="#fef08a" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="489" y="142" fill="#713f12">High</text>
+
+    <rect x="550" y="112" width="122" height="50" fill="#e9d5ff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="611" y="142" fill="#581c87">Major</text>
+
+    <rect x="672" y="112" width="122" height="50" fill="#bbf7d0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="733" y="142" fill="#14532d">Moderate</text>
+
+    <!-- Row 2: Likely -->
+    <rect x="184" y="162" width="122" height="50" fill="#fda4af" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="245" y="192" fill="#881337">Severe</text>
+
+    <rect x="306" y="162" width="122" height="50" fill="#fef08a" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="367" y="192" fill="#713f12">High</text>
+
+    <rect x="428" y="162" width="122" height="50" fill="#e9d5ff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="489" y="192" fill="#581c87">Major</text>
+
+    <rect x="550" y="162" width="122" height="50" fill="#bae6fd" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="611" y="192" fill="#0c4a6e">Significant</text>
+
+    <rect x="672" y="162" width="122" height="50" fill="#bbf7d0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="733" y="192" fill="#14532d">Moderate</text>
+
+    <!-- Row 3: Moderate -->
+    <rect x="184" y="212" width="122" height="50" fill="#fef08a" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="245" y="242" fill="#713f12">High</text>
+
+    <rect x="306" y="212" width="122" height="50" fill="#e9d5ff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="367" y="242" fill="#581c87">Major</text>
+
+    <rect x="428" y="212" width="122" height="50" fill="#bae6fd" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="489" y="242" fill="#0c4a6e">Significant</text>
+
+    <rect x="550" y="212" width="122" height="50" fill="#bbf7d0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="611" y="242" fill="#14532d">Moderate</text>
+
+    <rect x="672" y="212" width="122" height="50" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="733" y="242" fill="#334155">Low</text>
+
+    <!-- Row 4: Unlikely -->
+    <rect x="184" y="262" width="122" height="50" fill="#e9d5ff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="245" y="292" fill="#581c87">Major</text>
+
+    <rect x="306" y="262" width="122" height="50" fill="#bae6fd" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="367" y="292" fill="#0c4a6e">Significant</text>
+
+    <rect x="428" y="262" width="122" height="50" fill="#bbf7d0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="489" y="292" fill="#14532d">Moderate</text>
+
+    <rect x="550" y="262" width="122" height="50" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="611" y="292" fill="#334155">Low</text>
+
+    <rect x="672" y="262" width="122" height="50" fill="#64748b" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="733" y="292" fill="#ffffff">Very low</text>
+
+    <!-- Row 5: Rare -->
+    <rect x="184" y="312" width="122" height="50" fill="#bae6fd" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="245" y="342" fill="#0c4a6e">Significant</text>
+
+    <rect x="306" y="312" width="122" height="50" fill="#bbf7d0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="367" y="342" fill="#14532d">Moderate</text>
+
+    <rect x="428" y="312" width="122" height="50" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="489" y="342" fill="#334155">Low</text>
+
+    <rect x="550" y="312" width="122" height="50" fill="#64748b" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="611" y="342" fill="#ffffff">Very low</text>
+
+    <rect x="672" y="312" width="122" height="50" fill="#64748b" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="733" y="342" fill="#ffffff">Very low</text>
+  </g>
+
+  <!-- Outer Frame -->
+  <rect x="24" y="70" width="770" height="292" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Legend Bar -->
+  <g font-size="11.5" font-weight="600">
+    <text x="24" y="396" fill="#475569" font-weight="700">Treatment rule:</text>
+
+    <rect x="122" y="382" width="14" height="14" rx="3" fill="#fda4af" stroke="#cbd5e1"/>
+    <text x="141" y="393" fill="#334155">Severe</text>
+
+    <rect x="195" y="382" width="14" height="14" rx="3" fill="#fef08a" stroke="#cbd5e1"/>
+    <text x="214" y="393" fill="#334155">High</text>
+
+    <rect x="256" y="382" width="14" height="14" rx="3" fill="#e9d5ff" stroke="#cbd5e1"/>
+    <text x="275" y="393" fill="#334155">Major</text>
+
+    <rect x="323" y="382" width="14" height="14" rx="3" fill="#bae6fd" stroke="#cbd5e1"/>
+    <text x="342" y="393" fill="#334155">Significant</text>
+
+    <rect x="415" y="382" width="14" height="14" rx="3" fill="#bbf7d0" stroke="#cbd5e1"/>
+    <text x="434" y="393" fill="#334155">Moderate</text>
+
+    <rect x="504" y="382" width="14" height="14" rx="3" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <text x="523" y="393" fill="#334155">Low</text>
+
+    <rect x="562" y="382" width="14" height="14" rx="3" fill="#64748b" stroke="#cbd5e1"/>
+    <text x="581" y="393" fill="#334155">Very low</text>
+
+    <text x="794" y="393" fill="#64748b" text-anchor="end" font-weight="500">Low &amp; Very low: accept · Others: management plan</text>
+  </g>
+</svg>
