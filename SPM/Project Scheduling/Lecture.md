@@ -97,8 +97,8 @@ A **network diagram** is a visual representation of project tasks and their depe
 
 In both formats each task is labelled with an **identifier** (usually a letter or code) and a **duration** (in a time unit such as days).
 
-> [!todo] Asset Placeholder - Image
-> **AOA and AON comparison figure.** Top: two AOA drawings, each a chain of three circles joined by two arrows. The first labels the arrows "Design UI" and "Build UI" with durations 16 and 12 and circles numbered 1, 2, 3. The second labels the arrows "A,15" and "B,12" with empty circles. Bottom: an AON drawing with two boxes, "Design UI" (15) pointing to "Build UI" (12), and a small node-template box beneath it.
+![[Assets/Figures/aoa-aon-comparison.svg]]
+*Figure 1: Comparison of Activity on Arrow (AOA) and Activity on Node (AON) network diagram formats.*
 
 > [!warning] Inconsistencies in the Slide Figure
 > - Design UI is shown with duration **16** in the first AOA drawing, **15** in the AON drawing, and the matching task is "A,15" in the second AOA drawing. Build UI is 12 in all of them. The slide does not explain the difference.
@@ -108,16 +108,16 @@ In both formats each task is labelled with an **identifier** (usually a letter o
 
 Dependencies describe how task B (the later task) is tied to task A (the earlier task). Lecture 6 listed these four types by name; Lecture 7 gives the rules.
 
-| Type | Rule | Link in the diagram |
-| :--- | :--- | :--- |
-| **Finish-to-Start (FS)** | B cannot **start** till A **finishes** | Finish of A to start of B |
-| **Start-to-Start (SS)** | B cannot **start** till A **starts** | Start of A to start of B |
+| Type                      | Rule                                    | Link in the diagram        |
+| :------------------------ | :-------------------------------------- | :------------------------- |
+| **Finish-to-Start (FS)**  | B cannot **start** till A **finishes**  | Finish of A to start of B  |
+| **Start-to-Start (SS)**   | B cannot **start** till A **starts**    | Start of A to start of B   |
 | **Finish-to-Finish (FF)** | B cannot **finish** till A **finishes** | Finish of A to finish of B |
-| **Start-to-Finish (SF)** | B cannot **finish** till A **starts** | Start of A to finish of B |
+| **Start-to-Finish (SF)**  | B cannot **finish** till A **starts**   | Start of A to finish of B  |
 
-> [!todo] Asset Placeholder - Image
-> **Four dependency diagrams.** Four small boxed drawings, each with two bars A and B joined by an arrow. FS: B sits below and to the right of A, arrow from the end of A to the start of B. SS: B is below A and starts at the same left edge, arrow from the start of A to the start of B. FF: B ends under the end of A, arrow from the end of A to the end of B. SF: A sits upper right and B lower left, arrow from the start of A to B.
 
+![[Assets/Figures/task-dependencies.svg]]
+*Figure 2: The four task dependency types — Finish-to-Start (FS), Start-to-Start (SS), Finish-to-Finish (FF), and Start-to-Finish (SF).*
 ### 2.4 Example Network Diagram
 
 The slide gives a table of twelve activities. The entry in parentheses next to a dependency (for example "T1 (M1)") is not explained on the slide. In the diagram, each milestone oval sits between the finished predecessor tasks and the task that depends on them. This note therefore reads M1 to M8 as the **milestones that gate** the dependent tasks.
@@ -396,11 +396,56 @@ The zero-slack tasks A, C, E, F, G, H form the critical path found earlier. Only
 > [!tip] Cross-Check With the Path Totals
 > This check is not on the slides. A task's slack equals $F$ minus the length of the longest path through it. Task B lies on A, B, E, F, G, H (total $90$), so its slack is $100 - 90 = 10$. Task D's longest path is A, C, D, G, H (total $70$), so its slack is $100 - 70 = 30$. Both match the table.
 
-> [!todo] Asset Placeholder - Image
-> **Annotated CPM network for the lathe example.** The network from 3.2 with every task box labelled: ES (left) and EF (right) from the forward pass, LS and LF from the backward pass, and TS beside each task. Start shows $S = 0$ and Finish shows $F = 100$. Tasks A, C, E, F, G, H show $TS = 0$ and are highlighted as the critical path. B shows $TS = 10$ and D shows $TS = 30$.
+![[Assets/Figures/cpm-lathe-annotated.svg]]
+*Figure 3: Complete CPM network for the lathe example showing ES, EF, LS, LF, total slack (TS), and the critical path.*
 
 > [!todo] Asset Placeholder - Simulator
 > **CPM calculator.** An editable task table (task ID, duration, immediate predecessors) plus a target time $T$. Outputs ES, EF, LS, LF, and TS for each task, highlights zero-slack tasks and the critical path, and can step through the forward pass and then the backward pass one task at a time.
+
+```dataviewjs
+const p = "Assets/Figures/cpm-calculator.html";
+let html = await app.vault.adapter.read(p);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
+
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:none;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) {
+    f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+  }
+};
+
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) {
+    new ResizeObserver(resize).observe(doc.body);
+  }
+});
+
+f.srcdoc = html;
+```
+
 
 ### 3.6 Extra Practice
 
@@ -464,8 +509,8 @@ Reading the table:
 - The durations add up to $3 + 5 + 7 + 10 + 5 + 1 = 31$ days, while the schedule runs from Jan 1 to Feb 10, which is 41 dates.
 - This is consistent with a calendar that skips some dates, such as non-working days. The slide does not state a working calendar or a year.
 
-> [!todo] Asset Placeholder - Image
-> **Gantt chart for the six-task example.** Date axis with ticks at Jan 1, Jan 8, Jan 15, Jan 22, Jan 29, Feb 5, and Feb 10, with month labels "January" and "February" underneath. Rows: Initiation (3 days, blue), Planning (5 days, blue), Design (7 days, green), Development (10 days, green), Testing (5 days, orange), Launch (1 day, purple). Bars step down from left to right with no overlap. The slide's image is cropped at the right edge, so the Launch bar label and the last axis label are cut off.
+![[Assets/Figures/gantt-six-tasks.svg]]
+*Figure 4: Gantt chart for the six-task project schedule example.*
 
 The bars in this chart appear to be drawn across the start-to-end dates while each label shows the duration, which is why Design and Development look slightly longer than their labels suggest.
 
@@ -475,8 +520,8 @@ The bars in this chart appear to be drawn across the start-to-end dates while ea
 - Dependencies are **usually less explicit** than in a network diagram.
 - Bars can be **shaded to show percentage completion** and overall project progress.
 
-> [!todo] Asset Placeholder - Image
-> **Gantt chart with progress shading.** A 2001 calendar with months May to Dec across the top and seven numbered rows: Problem Analysis, Requirements Analysis, Logical Design, Decision Analysis, Physical Design, Construction and Testing, Implementation and Delivery. Bars overlap in time and move to the right going down the list. A vertical magenta line marks "Today" around September. A legend shows a dark bar for complete tasks and a lighter bar for incomplete tasks. Construction and Testing is part dark and part light, and Implementation and Delivery is light.
+![[Assets/Figures/gantt-progress-shading.svg]]
+*Figure 5: Gantt chart showing planned vs. completed progress shading against a status date.*
 
 ---
 

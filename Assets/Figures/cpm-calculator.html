@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPM Calculator &amp; Step-Through Simulator</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <style>
+    :root {
+      --inner: transparent;
+      --chip: #e9ebef;
+      --chip-h: #dfe2e7;
+      --line: #d8dbe2;
+      --text: #24262b;
+      --muted: #656b76;
+      --accent: #d4d8df;
+      --green: #32833f;
+      --blue: #3677b7;
+      --red: #c3424f;
+      --orange: #a85c13;
+      --green-bg: rgba(50, 131, 63, .12);
+      --blue-bg: rgba(54, 119, 183, .12);
+      --red-bg: rgba(195, 66, 79, .12);
+      --orange-bg: rgba(168, 92, 19, .12);
+      --plot-grid: #e3e5e9;
+      --plot-tick: #666b75;
+      --plot-axis: #727782;
+      --plot-axis-label: #545a64;
+      --plot-pill-bg: rgba(255, 255, 255, .94);
+      --plot-purple: #8e63bd;
+      --plot-cyan: #169aa8;
+      --plot-orange: #a85c13;
+      --plot-feasible: rgba(54, 119, 183, .16);
+      --plot-unbounded: rgba(168, 92, 19, .18);
+      --r: 16px;
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --inner: transparent;
+        --chip: #161616;
+        --chip-h: #242424;
+        --line: #222222;
+        --text: #ececee;
+        --muted: #9a9aa2;
+        --accent: #d4d4d8;
+        --green: #9fd19a;
+        --blue: #8fb8e8;
+        --red: #e68a92;
+        --orange: #e5b078;
+        --green-bg: #9fd19a14;
+        --blue-bg: #8fb8e814;
+        --red-bg: #e68a9214;
+        --orange-bg: #e5b07814;
+        --plot-grid: #36373b;
+        --plot-tick: #808088;
+        --plot-axis: #8a8a92;
+        --plot-axis-label: #a0a0a8;
+        --plot-pill-bg: rgba(30, 30, 30, .92);
+        --plot-purple: #b99ae0;
+        --plot-cyan: #7ccdd6;
+        --plot-orange: #e5b078;
+        --plot-feasible: rgba(143, 184, 232, .2);
+        --plot-unbounded: rgba(229, 176, 120, .22);
+      }
+    }
+
+    .m {
+      font-family: "STIX Two Text", "Latin Modern Roman", "Cambria Math", Cambria, "Noto Serif", "Times New Roman", serif;
+      font-size: 1.12em;
+      white-space: nowrap;
+    }
+
+    .m i {
+      font-style: italic;
+      padding-right: .04em;
+    }
+
+    .m .op {
+      margin: 0 .24em;
+    }
+
+    .m .cm {
+      margin-right: .22em;
+    }
+
+    .m .sp {
+      display: inline-block;
+      width: .5em;
+    }
+
+    .katex-mathml {
+      display: none !important;
+    }
+
+    .katex {
+      white-space: nowrap;
+      text-indent: 0;
+      font-size: 1.05em;
+    }
+
+    .formula {
+      white-space: nowrap;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      background: transparent !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      color: var(--text);
+      font: 15px/1.5 Inter, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      background: transparent;
+      border: none;
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      align-items: center;
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    button {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--chip);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 9px 16px;
+      min-height: 40px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      transition: background .15s, color .15s, transform .1s;
+    }
+
+    button:hover {
+      background: var(--chip-h);
+      color: var(--text);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #18181a;
+      font-weight: 600;
+    }
+
+    button.btn-green {
+      color: var(--green);
+      background: var(--green-bg);
+      font-weight: 600;
+    }
+
+    button.btn-blue {
+      color: var(--blue);
+      background: var(--blue-bg);
+      font-weight: 600;
+    }
+
+    button.btn-orange {
+      color: var(--orange);
+      background: var(--orange-bg);
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--inner);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 12px 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .formula {
+      font-size: 15px;
+      color: var(--text);
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+
+    .target-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--chip);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .target-box input {
+      width: 64px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      font: inherit;
+      font-weight: 600;
+      text-align: center;
+      padding: 2px 4px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .target-box input:focus {
+      border-bottom-color: var(--blue);
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 1.4;
+      border: none;
+    }
+
+    .badge.finite {
+      color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .badge.multi {
+      color: var(--blue);
+      background: var(--blue-bg);
+    }
+
+    .badge.unb {
+      color: var(--orange);
+      background: var(--orange-bg);
+    }
+
+    .badge.inf {
+      color: var(--red);
+      background: var(--red-bg);
+    }
+
+    .canvasbox {
+      background: var(--inner);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: var(--r);
+      border: 1px solid var(--line);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 560px;
+    }
+
+    th,
+    td {
+      padding: 9px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12.5px;
+      background: var(--chip);
+    }
+
+    td input[type="text"],
+    td input[type="number"] {
+      background: var(--chip);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 8px;
+      text-align: center;
+      min-height: 34px;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+
+    td input:focus {
+      border-color: var(--blue);
+      background: var(--chip-h);
+    }
+
+    tr.critical {
+      background: var(--green-bg);
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    tr.active-step {
+      outline: 2px solid var(--orange);
+      outline-offset: -2px;
+      background: var(--orange-bg);
+    }
+
+    .crit-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .crit-yes {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .crit-no {
+      background: var(--chip);
+      color: var(--muted);
+    }
+
+    .del-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--muted);
+    }
+
+    .del-btn:hover {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .sweep {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+    }
+
+    .sweep .lbl {
+      color: var(--muted);
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+
+    .sweep .val {
+      min-width: 46px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+
+    input[type=range] {
+      flex: 1;
+      height: 32px;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      --p: 0%;
+    }
+
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 99px;
+      background: linear-gradient(to right, var(--green) var(--p), var(--chip-h) var(--p));
+    }
+
+    input[type=range]::-moz-range-track {
+      height: 8px;
+      border-radius: 99px;
+      background: var(--chip-h);
+    }
+
+    input[type=range]::-moz-range-progress {
+      height: 8px;
+      border-radius: 99px;
+      background: var(--green);
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+    }
+
+    input[type=range]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+    }
+
+    @media(max-width:480px) {
+      body {
+        padding: 6px;
+      }
+
+      .wrap {
+        padding: 10px;
+        border-radius: 18px;
+        gap: 10px;
+      }
+
+      .formula {
+        font-size: 14px;
+      }
+
+      button {
+        font-size: 13px;
+        padding: 8px 13px;
+        min-height: 38px;
+      }
+
+      .sweep {
+        padding: 8px 14px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="chips" id="chips">
+      <button id="btn-all" class="active" onclick="computeAll()">Compute All</button>
+      <button id="btn-fwd" onclick="stepForward()">Step Forward</button>
+      <button id="btn-bwd" onclick="stepBackward()">Step Backward</button>
+      <button onclick="addRow()">+ Add Task</button>
+      <button onclick="randomTest()">Random Test</button>
+      <button onclick="loadLathe()">Lathe Example</button>
+      <button onclick="resetAll()">Reset</button>
+    </div>
+
+    <div class="panel">
+      <div class="top-bar">
+        <div class="formula" id="formula"></div>
+        <label class="target-box" id="target-lbl">
+          <span id="target-tex"></span>
+          <input id="targetT" type="number" placeholder="auto" onchange="onTargetChange()" />
+        </label>
+      </div>
+      <div class="badge multi" id="badge">Ready. Edit tasks or tap Compute All / Step Forward.</div>
+    </div>
+
+    <div class="canvasbox">
+      <canvas id="cv"></canvas>
+    </div>
+
+    <div class="sweep panel">
+      <span class="lbl" id="zlbl"></span>
+      <input id="sw" type="range" min="0" max="1" step="0.01" value="0">
+      <span class="val" id="zTxt">0.0</span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th id="th-dur">Duration</th>
+            <th>Pred</th>
+            <th>ES</th>
+            <th>EF</th>
+            <th>LS</th>
+            <th>LF</th>
+            <th>TS</th>
+            <th>Crit</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = i => document.getElementById(i);
+    const FONT = 'Inter,-apple-system,system-ui,sans-serif';
+
+    // Tiny built-in LaTeX renderer (matches SIM-03 fallback + KaTeX loader)
+    const SYM = { '\\le': '≤', '\\ge': '≥', '\\to': '→', '\\infty': '∞', '\\max': 'max', '\\min': 'min', '\\text': '' };
+    function mini(src) {
+      const re = /\\text\{([^}]*)\}|\\[a-zA-Z]+|\\;|\\quad|\d+(?:\.\d+)?|[a-zA-Z]|[^\s]/g;
+      let out = '', prevOp = true, m;
+      while ((m = re.exec(src))) {
+        const t = m[0];
+        if (m[1] !== undefined) { out += m[1]; prevOp = false; continue; }
+        if (t === '\\;' || t === '\\quad') { out += '<span class="sp"></span>'; continue; }
+        if (SYM[t] !== undefined) {
+          if (t === '\\max' || t === '\\min') { out += SYM[t] + '<span class="sp" style="width:.25em"></span>'; prevOp = true; }
+          else if (t === '\\infty') { out += '∞'; prevOp = false; }
+          else { out += '<span class="op">' + SYM[t] + '</span>'; prevOp = true; }
+          continue;
+        }
+        if (/^\d/.test(t)) { out += t; prevOp = false; continue; }
+        if (/^[a-zA-Z]$/.test(t)) { out += '<i>' + t + '</i>'; prevOp = false; continue; }
+        if (t === '=') { out += '<span class="op">=</span>'; prevOp = true; continue; }
+        if (t === '+' || t === '-') { const g = t === '-' ? '−' : '+'; out += prevOp ? g : '<span class="op">' + g + '</span>'; prevOp = true; continue; }
+        if (t === ',') { out += '<span class="cm">,</span>'; prevOp = true; continue; }
+        if (t === '(') { out += t; prevOp = true; continue; }
+        out += t; prevOp = false;
+      }
+      return out;
+    }
+
+    function rich(el, str) {
+      el.innerHTML = '';
+      str.split('$').forEach((part, i) => {
+        if (i % 2 === 0) { el.appendChild(document.createTextNode(part)); return; }
+        const s = document.createElement('span');
+        if (window.katex) {
+          try { katex.render(part, s, { throwOnError: false, output: 'html' }); el.appendChild(s); return; } catch (e) { }
+        }
+        s.className = 'm'; s.innerHTML = mini(part); el.appendChild(s);
+      });
+    }
+
+    const defaultTasks = [
+      { id: 'A', t: 0, pred: '' },
+      { id: 'B', t: 10, pred: 'A' },
+      { id: 'C', t: 20, pred: 'A' },
+      { id: 'D', t: 30, pred: 'B,C' },
+      { id: 'E', t: 20, pred: 'B,C' },
+      { id: 'F', t: 40, pred: 'E' },
+      { id: 'G', t: 20, pred: 'D,F' },
+      { id: 'H', t: 0, pred: 'G' }
+    ];
+
+    let tasks = [];
+    let state = {};
+    let W = 360, H = 280, dpr = 1;
+
+    function renderStaticMath() {
+      rich($('formula'), '$ES_i = \max(EF_p),\; LF_i = \min(LS_s),\; TS_i = LS_i - ES_i$');
+      rich($('target-tex'), 'Target $T$');
+      rich($('zlbl'), 'Sweep $t$');
+      rich($('th-dur'), 'Dur ($t$)');
+      fitFormula();
+    }
+
+    function fitFormula() {
+      const f = $('formula');
+      f.style.fontSize = '';
+      let fs = parseFloat(getComputedStyle(f).fontSize);
+      while (f.scrollWidth > f.clientWidth + 1 && fs > 10) {
+        fs -= 0.5;
+        f.style.fontSize = fs + 'px';
+      }
+    }
+
+    function setActiveBtn(id) {
+      ['btn-all', 'btn-fwd', 'btn-bwd'].forEach(b => {
+        const el = $(b);
+        if (el) el.classList.toggle('active', b === id);
+      });
+    }
+
+    function loadLathe() {
+      tasks = defaultTasks.map(x => ({ ...x }));
+      $('targetT').value = '';
+      initState();
+      render();
+      computeAll(true);
+      setStatus('Loaded lathe example ($A$–$H$).', 'finite');
+    }
+
+    // Remove all data and start fresh: empty table, empty target, empty network.
+    function resetAll() {
+      tasks = [];
+      $('targetT').value = '';
+      initState();
+      render();
+      setStatus('Cleared. Tap + Add Task or Random Test to begin.', 'multi');
+    }
+
+    // Load a random valid (acyclic) network each time.
+    function randomTest() {
+      const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      const n = rnd(6, 12);
+      const list = [];
+      for (let i = 1; i <= n; i++) {
+        const preds = [];
+        if (i > 1 && Math.random() > 0.2) {
+          const k = rnd(1, Math.min(3, i - 1));
+          while (preds.length < k) {
+            const j = rnd(1, i - 1);
+            if (!preds.includes(j)) preds.push(j);
+          }
+          preds.sort((a, b) => a - b);
+        }
+        list.push({ id: 'T' + i, t: rnd(2, 20), pred: preds.map(j => 'T' + j).join(',') });
+      }
+      tasks = list;
+      $('targetT').value = '';
+      initState();
+      render();
+      computeAll();
+    }
+
+    function addRow() {
+      readInputs();
+      tasks.push({ id: 'T' + (tasks.length + 1), t: 10, pred: '' });
+      initState();
+      render();
+      setStatus('Added new task. Tap Compute All or Step Forward.', 'multi');
+    }
+
+    function removeRow(idx) {
+      readInputs();
+      tasks.splice(idx, 1);
+      initState();
+      render();
+      setStatus('Removed task.', 'multi');
+    }
+
+    function onTargetChange() {
+      if (state.fwdIdx >= state.order.length && state.order.length > 0) {
+        state.bwdIdx = 0;
+        for (const id of Object.keys(state.map)) {
+          state.map[id].LS = null;
+          state.map[id].LF = null;
+          state.map[id].TS = null;
+        }
+        while (state.bwdIdx < state.order.length) stepBackward(true);
+        const minSlack = state.T - state.F;
+        const crit = state.order.filter(id => state.map[id].TS === minSlack);
+        state.activeId = null;
+        render();
+        setStatus(`Updated target $T = ${state.T}$ ($F = ${state.F}$). Critical: ${crit.join(' → ')}`, 'finite');
+      }
+    }
+
+    function readInputs() {
+      const rows = document.querySelectorAll('#tbody tr');
+      tasks = Array.from(rows).map(r => ({
+        id: r.querySelector('.tid').value.trim(),
+        t: Math.max(0, Number(r.querySelector('.tdur').value) || 0),
+        pred: r.querySelector('.tpred').value.trim()
+      })).filter(x => x.id);
+    }
+
+    function initState() {
+      state = { order: [], fwdIdx: 0, bwdIdx: 0, map: {}, F: null, T: null, activeId: null, levels: {}, maxLevel: 0 };
+      for (const tk of tasks) {
+        const preds = tk.pred ? tk.pred.split(',').map(s => s.trim()).filter(Boolean) : [];
+        state.map[tk.id] = { ...tk, preds, succs: [], ES: null, EF: null, LS: null, LF: null, TS: null, level: 0 };
+      }
+      for (const id of Object.keys(state.map)) {
+        for (const p of state.map[id].preds) {
+          if (state.map[p]) state.map[p].succs.push(id);
+        }
+      }
+      state.order = topoSort();
+      computeLevels();
+      $('sw').value = 0;
+      updateSweep();
+    }
+
+    function topoSort() {
+      const indeg = {};
+      for (const id of Object.keys(state.map)) indeg[id] = 0;
+      for (const id of Object.keys(state.map)) {
+        for (const p of state.map[id].preds) if (state.map[p]) indeg[id]++;
+      }
+      const q = Object.keys(state.map).filter(id => indeg[id] === 0);
+      const res = [];
+      while (q.length) {
+        const u = q.shift();
+        res.push(u);
+        for (const v of state.map[u].succs) {
+          if (--indeg[v] === 0) q.push(v);
+        }
+      }
+      return res;
+    }
+
+    function computeLevels() {
+      let maxL = 0;
+      for (const id of state.order) {
+        const node = state.map[id];
+        let lvl = 0;
+        for (const p of node.preds) {
+          if (state.map[p]) lvl = Math.max(lvl, state.map[p].level + 1);
+        }
+        node.level = lvl;
+        if (lvl > maxL) maxL = lvl;
+      }
+      state.maxLevel = maxL;
+    }
+
+    function validateGraph() {
+      readInputs();
+      initState();
+      if (!tasks.length) {
+        setStatus('No tasks yet. Tap + Add Task or Random Test.', 'unb');
+        return false;
+      }
+      if (state.order.length !== Object.keys(state.map).length) {
+        setStatus('Cycle detected in dependencies! Fix predecessors first.', 'inf');
+        return false;
+      }
+      return true;
+    }
+
+    function stepForward(silent = false) {
+      setActiveBtn('btn-fwd');
+      if (!silent && state.order.length && state.fwdIdx >= state.order.length && state.bwdIdx >= state.order.length) {
+        readInputs();
+        initState();
+      }
+      if (state.fwdIdx === 0 && !validateGraph()) return;
+      if (state.fwdIdx >= state.order.length) {
+        setStatus(`Forward pass complete ($F = ${state.F}$). Now step backward.`, 'multi');
+        return;
+      }
+      const id = state.order[state.fwdIdx++];
+      const node = state.map[id];
+      node.ES = node.preds.length ? Math.max(...node.preds.map(p => state.map[p] ? state.map[p].EF : 0)) : 0;
+      node.EF = node.ES + node.t;
+      state.activeId = id;
+      if (state.fwdIdx === state.order.length) {
+        state.F = Math.max(0, ...Object.values(state.map).map(n => n.EF ?? 0));
+        $('sw').value = 1;
+        updateSweep();
+        if (!silent) setStatus(`Forward pass: $${id} \\to ES=${node.ES},\\; EF=${node.EF}$. Finish $F = ${state.F}$.`, 'finite');
+      } else {
+        if (!silent) setStatus(`Forward pass: $${id} \\to ES=${node.ES},\\; EF=${node.EF}$.`, 'multi');
+      }
+      if (!silent) render();
+    }
+
+    function stepBackward(silent = false) {
+      setActiveBtn('btn-bwd');
+      if (state.fwdIdx < state.order.length) {
+        setStatus('Finish the forward pass before running the backward pass.', 'unb');
+        return;
+      }
+      const rev = [...state.order].reverse();
+      if (state.bwdIdx === 0) {
+        const rawT = $('targetT').value.trim();
+        state.T = rawT === '' ? state.F : Math.max(Number(rawT), state.F);
+        $('targetT').value = state.T;
+      }
+      if (state.bwdIdx >= rev.length) {
+        setStatus('Backward pass complete.', 'finite');
+        return;
+      }
+      const id = rev[state.bwdIdx++];
+      const node = state.map[id];
+      node.LF = node.succs.length ? Math.min(...node.succs.map(s => state.map[s].LS)) : state.T;
+      node.LS = node.LF - node.t;
+      node.TS = node.LS - node.ES;
+      state.activeId = id;
+      if (!silent) {
+        setStatus(`Backward pass: $${id} \\to LF=${node.LF},\\; LS=${node.LS},\\; TS=${node.TS}$.`, 'multi');
+        render();
+      }
+    }
+
+    function computeAll(silent = false) {
+      setActiveBtn('btn-all');
+      if (!validateGraph()) return;
+      while (state.fwdIdx < state.order.length) stepForward(true);
+      while (state.bwdIdx < state.order.length) stepBackward(true);
+      setActiveBtn('btn-all');
+      const minSlack = state.T - state.F;
+      const crit = state.order.filter(id => state.map[id].TS === minSlack);
+      state.activeId = null;
+      $('sw').value = 1;
+      updateSweep();
+      render();
+      if (!silent) {
+        setStatus(`Finish $F = ${state.F}$, Target $T = ${state.T}$ · Critical: ${crit.join(' → ')}`, 'finite');
+      }
+    }
+
+    function updateSweep() {
+      const val = +$('sw').value;
+      $('sw').style.setProperty('--p', (val * 100) + '%');
+      const maxTime = state.T || state.F || 100;
+      const curT = maxTime * val;
+      $('zTxt').textContent = curT.toFixed(1);
+    }
+
+    function render() {
+      const tb = $('tbody');
+      tb.innerHTML = '';
+      const minSlack = (state.T !== null && state.F !== null) ? (state.T - state.F) : 0;
+      tasks.forEach((tk, idx) => {
+        const n = state.map[tk.id] || {};
+        const isCrit = n.TS !== null && n.TS !== undefined && n.TS === minSlack;
+        const tr = document.createElement('tr');
+        if (isCrit) tr.classList.add('critical');
+        if (state.activeId === tk.id) tr.classList.add('active-step');
+        const critHtml = (n.TS === null || n.TS === undefined)
+          ? '<span class="crit-pill crit-no">-</span>'
+          : (isCrit ? '<span class="crit-pill crit-yes">Yes</span>' : '<span class="crit-pill crit-no">No</span>');
+
+        tr.innerHTML = `
+          <td><input class="tid" type="text" value="${tk.id}" style="width:46px" onchange="onTableEdit()" /></td>
+          <td><input class="tdur" type="number" value="${tk.t}" style="width:58px" onchange="onTableEdit()" /></td>
+          <td><input class="tpred" type="text" value="${tk.pred}" style="width:76px" onchange="onTableEdit()" /></td>
+          <td>${n.ES ?? '-'}</td>
+          <td>${n.EF ?? '-'}</td>
+          <td>${n.LS ?? '-'}</td>
+          <td>${n.LF ?? '-'}</td>
+          <td>${n.TS ?? '-'}</td>
+          <td>${critHtml}</td>
+          <td><button class="del-btn" onclick="removeRow(${idx})" title="Remove">✕</button></td>`;
+        tb.appendChild(tr);
+      });
+    }
+
+    function onTableEdit() {
+      readInputs();
+      initState();
+      render();
+      setStatus('Inputs modified. Tap Compute All or Step Forward.', 'multi');
+    }
+
+    function setStatus(msg, cls = 'multi') {
+      const el = $('badge');
+      rich(el, msg);
+      el.className = 'badge ' + cls;
+    }
+
+    function resize() {
+      fitFormula();
+      W = cv.parentElement.clientWidth || 360;
+      H = Math.round(Math.max(250, Math.min(W * 0.56, 360)));
+      dpr = window.devicePixelRatio || 1;
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      cv.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    new ResizeObserver(resize).observe(cv.parentElement);
+
+    function rr(x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+    }
+
+    function pill(txt, x, y, col, align = 'center') {
+      ctx.font = '600 11.5px ' + FONT;
+      const w = ctx.measureText(txt).width + 16;
+      let px = align === 'center' ? x - w / 2 : x;
+      px = Math.max(6, Math.min(W - w - 6, px));
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--plot-pill-bg').trim();
+      rr(px, y - 11, w, 22, 11);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, px + 8, y + 0.5);
+    }
+
+    function draw(now) {
+      ctx.clearRect(0, 0, W, H);
+      const style = getComputedStyle(document.documentElement);
+      const color = name => style.getPropertyValue(name).trim();
+
+      const ids = state.order || [];
+      if (!ids.length) {
+        pill('Add valid tasks to visualize network', W / 2, H / 2, color('--muted'));
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      // Group nodes by topological level
+      const cols = [];
+      for (let l = 0; l <= state.maxLevel; l++) cols.push([]);
+      for (const id of ids) {
+        cols[state.map[id].level].push(id);
+      }
+
+      const padX = Math.max(32, W * 0.065);
+      const padY = 30;
+      const usableW = W - padX * 2;
+      const usableH = H - padY * 2;
+      const numCols = cols.length;
+      const nodeR = Math.max(15, Math.min(21, usableW / (numCols * 2.8)));
+
+      // Compute node coordinates
+      const pos = {};
+      cols.forEach((colIds, cIdx) => {
+        const x = numCols === 1 ? W / 2 : padX + (cIdx / (numCols - 1)) * usableW;
+        colIds.forEach((id, rIdx) => {
+          const y = colIds.length === 1
+            ? H / 2
+            : padY + ((rIdx + 0.5) / colIds.length) * usableH;
+          pos[id] = { x, y };
+        });
+      });
+
+      // Subtle background grid
+      ctx.strokeStyle = color('--plot-grid');
+      ctx.lineWidth = 1;
+      const gridStep = 36;
+      for (let gx = padX; gx <= W - padX; gx += gridStep) {
+        ctx.beginPath(); ctx.moveTo(gx, 12); ctx.lineTo(gx, H - 12); ctx.stroke();
+      }
+
+      // Sweep time vertical line
+      const maxTime = state.T || state.F || 0;
+      const sweepVal = +$('sw').value;
+      const sweepTime = maxTime * sweepVal;
+      if (maxTime > 0) {
+        const sx = padX + sweepVal * usableW;
+        ctx.save();
+        ctx.strokeStyle = color('--green');
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx, 14);
+        ctx.lineTo(sx, H - 24);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const minSlack = (state.T !== null && state.F !== null) ? (state.T - state.F) : 0;
+      const G = color('--green');
+      const B = color('--blue');
+      const O = color('--orange');
+
+      // Draw directed edges
+      for (const id of ids) {
+        const u = state.map[id];
+        const p1 = pos[id];
+        const uCrit = u.TS !== null && u.TS === minSlack;
+        for (const sId of u.succs) {
+          const v = state.map[sId];
+          const p2 = pos[sId];
+          if (!p1 || !p2) continue;
+          const vCrit = v.TS !== null && v.TS === minSlack;
+          const edgeCrit = uCrit && vCrit && (u.EF === v.ES);
+
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist, uy = dy / dist;
+          const startX = p1.x + ux * (nodeR + 2);
+          const startY = p1.y + uy * (nodeR + 2);
+          const endX = p2.x - ux * (nodeR + 5);
+          const endY = p2.y - uy * (nodeR + 5);
+
+          ctx.strokeStyle = edgeCrit ? G : color('--plot-axis');
+          ctx.lineWidth = edgeCrit ? 2.6 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(endX, endY);
+          ctx.stroke();
+
+          // Arrowhead
+          const headLen = 7;
+          const angle = Math.atan2(dy, dx);
+          ctx.fillStyle = edgeCrit ? G : color('--plot-axis');
+          ctx.beginPath();
+          ctx.moveTo(endX, endY);
+          ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Draw nodes
+      for (const id of ids) {
+        const n = state.map[id];
+        const p = pos[id];
+        const isCrit = n.TS !== null && n.TS === minSlack;
+        const isActive = state.activeId === id;
+        const isDoneFwd = n.EF !== null;
+        const isSwept = maxTime > 0 && n.ES !== null && sweepTime >= n.ES && sweepTime <= n.EF && n.t > 0;
+
+        // Pulse ring for active step or swept task
+        if (isActive || isSwept) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, nodeR + 5 + 1.8 * Math.sin(now / 200), 0, Math.PI * 2);
+          ctx.strokeStyle = isActive ? O : G;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Node circle fill
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
+        if (isActive) {
+          ctx.fillStyle = color('--orange-bg');
+          ctx.strokeStyle = O;
+        } else if (isCrit) {
+          ctx.fillStyle = color('--green-bg');
+          ctx.strokeStyle = G;
+        } else if (isDoneFwd) {
+          ctx.fillStyle = color('--blue-bg');
+          ctx.strokeStyle = B;
+        } else {
+          ctx.fillStyle = color('--chip');
+          ctx.strokeStyle = color('--plot-axis');
+        }
+        ctx.lineWidth = isCrit || isActive ? 2.4 : 1.6;
+        ctx.fill();
+        ctx.stroke();
+
+        // Task ID
+        ctx.fillStyle = isActive ? O : (isCrit ? G : color('--text'));
+        ctx.font = '600 12.5px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(id, p.x, p.y - 2);
+
+        // Duration sub-label inside node
+        ctx.fillStyle = color('--muted');
+        ctx.font = '500 9.5px ' + FONT;
+        ctx.fillText(n.t, p.x, p.y + 9);
+
+        // ES / EF micro-tag above node if computed
+        if (n.ES !== null && W >= 380) {
+          ctx.fillStyle = color('--plot-tick');
+          ctx.font = '500 10px ' + FONT;
+          ctx.fillText(`${n.ES}–${n.EF}`, p.x, p.y - nodeR - 7);
+        }
+      }
+
+      // Bottom-right summary pill inside canvas
+      if (state.F !== null) {
+        const crit = state.order.filter(id => state.map[id].TS === minSlack);
+        const label = crit.length ? `Critical: ${crit.join('→')} (F=${state.F})` : `Finish F = ${state.F}`;
+        pill(label, W - 12, H - 16, G, 'right');
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    // Load local KaTeX if available; built-in math renderer acts as fallback
+    (function () {
+      const bases = ['../katex/', '../../katex/', 'Assets/katex/', 'katex/', '../Assets/katex/'];
+      let i = 0;
+      function css(href, onerror) {
+        const l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = href;
+        l.onload = () => renderStaticMath();
+        l.onerror = onerror;
+        document.head.appendChild(l);
+      }
+      if (window.katex) { renderStaticMath(); return; }
+      if (window.KATEX_JS) {
+        const sc = document.createElement('script');
+        sc.src = window.KATEX_JS;
+        sc.onload = () => {
+          if (window.KATEX_CSS) css(window.KATEX_CSS, () => { window.katex = undefined; next(); });
+          else { window.katex = undefined; next(); }
+        };
+        sc.onerror = () => next();
+        document.head.appendChild(sc);
+        return;
+      }
+      function next() {
+        if (i >= bases.length) { renderStaticMath(); return; }
+        const b = bases[i++], sc = document.createElement('script');
+        sc.src = b + 'katex.min.js';
+        sc.onload = () => {
+          const l = document.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = b + 'katex.min.css';
+          l.onload = () => renderStaticMath();
+          l.onerror = () => { window.katex = undefined; next(); };
+          document.head.appendChild(l);
+        };
+        sc.onerror = next;
+        document.head.appendChild(sc);
+      }
+      next();
+    })();
+
+    $('sw').oninput = updateSweep;
+    renderStaticMath();
+    resize();
+    loadLathe();
+    requestAnimationFrame(draw);
+  </script>
+</body>
+
+</html>
