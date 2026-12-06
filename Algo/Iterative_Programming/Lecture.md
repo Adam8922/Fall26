@@ -64,6 +64,8 @@ In both cases, the stopping condition has been designed so that no improving mov
 ```dataviewjs
 const p = "Assets/Simulators/SIM-01_local-vs-global.html";
 let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const adapter = app.vault.adapter;
 const katexJs = await adapter.read("Assets/katex/katex.min.js");
 let katexCss = await adapter.read("Assets/katex/katex.min.css");
@@ -154,6 +156,8 @@ Sweeping parallel objective lines $3x + 5y = z$ outward (e.g., $z = 10$, $z = 14
 ```dataviewjs
 const p = "Assets/Simulators/SIM-02_lp-geometry.html";
 let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const adapter = app.vault.adapter;
 const katexJs = await adapter.read("Assets/katex/katex.min.js");
 let katexCss = await adapter.read("Assets/katex/katex.min.css");
@@ -215,6 +219,8 @@ flowchart TD
 ```dataviewjs
 const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
 let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 
 const adapter = app.vault.adapter;
 const katexJs = await adapter.read("Assets/katex/katex.min.js");
@@ -294,7 +300,9 @@ $$v = \sum_{j: (1, j) \in E} x_{1j} = \sum_{j: (j, n) \in E} x_{jn}$$
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-04_flow-validator.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -421,7 +429,9 @@ flowchart LR
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-05_augmenting-path.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -481,7 +491,9 @@ Conversely, every feasible standard-form point $(x,y,u,v)$ corresponds to one fe
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-06_standard-form-slack.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -600,7 +612,9 @@ flowchart LR
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-07_simplex-tableau.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");

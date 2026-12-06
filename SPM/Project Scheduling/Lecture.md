@@ -98,7 +98,6 @@ A **network diagram** is a visual representation of project tasks and their depe
 In both formats each task is labelled with an **identifier** (usually a letter or code) and a **duration** (in a time unit such as days).
 
 ![[Assets/Figures/aoa-aon-comparison.svg]]
-*Figure 1: Comparison of Activity on Arrow (AOA) and Activity on Node (AON) network diagram formats.*
 
 > [!warning] Inconsistencies in the Slide Figure
 > - Design UI is shown with duration **16** in the first AOA drawing, **15** in the AON drawing, and the matching task is "A,15" in the second AOA drawing. Build UI is 12 in all of them. The slide does not explain the difference.
@@ -117,7 +116,7 @@ Dependencies describe how task B (the later task) is tied to task A (the earlier
 
 
 ![[Assets/Figures/task-dependencies.svg]]
-*Figure 2: The four task dependency types — Finish-to-Start (FS), Start-to-Start (SS), Finish-to-Finish (FF), and Start-to-Finish (SF).*
+
 ### 2.4 Example Network Diagram
 
 The slide gives a table of twelve activities. The entry in parentheses next to a dependency (for example "T1 (M1)") is not explained on the slide. In the diagram, each milestone oval sits between the finished predecessor tasks and the task that depends on them. This note therefore reads M1 to M8 as the **milestones that gate** the dependent tasks.
@@ -397,14 +396,13 @@ The zero-slack tasks A, C, E, F, G, H form the critical path found earlier. Only
 > This check is not on the slides. A task's slack equals $F$ minus the length of the longest path through it. Task B lies on A, B, E, F, G, H (total $90$), so its slack is $100 - 90 = 10$. Task D's longest path is A, C, D, G, H (total $70$), so its slack is $100 - 70 = 30$. Both match the table.
 
 ![[Assets/Figures/cpm-lathe-annotated.svg]]
-*Figure 3: Complete CPM network for the lathe example showing ES, EF, LS, LF, total slack (TS), and the critical path.*
 
-> [!todo] Asset Placeholder - Simulator
-> **CPM calculator.** An editable task table (task ID, duration, immediate predecessors) plus a target time $T$. Outputs ES, EF, LS, LF, and TS for each task, highlights zero-slack tasks and the critical path, and can step through the forward pass and then the backward pass one task at a time.
 
 ```dataviewjs
-const p = "Assets/Figures/cpm-calculator.html";
+const p = "Assets/Simulators/cpm-calculator.html";
 let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const adapter = app.vault.adapter;
 const katexJs = await adapter.read("Assets/katex/katex.min.js");
 let katexCss = await adapter.read("Assets/katex/katex.min.css");
@@ -510,7 +508,6 @@ Reading the table:
 - This is consistent with a calendar that skips some dates, such as non-working days. The slide does not state a working calendar or a year.
 
 ![[Assets/Figures/gantt-six-tasks.svg]]
-*Figure 4: Gantt chart for the six-task project schedule example.*
 
 The bars in this chart appear to be drawn across the start-to-end dates while each label shows the duration, which is why Design and Development look slightly longer than their labels suggest.
 
@@ -521,7 +518,6 @@ The bars in this chart appear to be drawn across the start-to-end dates while ea
 - Bars can be **shaded to show percentage completion** and overall project progress.
 
 ![[Assets/Figures/gantt-progress-shading.svg]]
-*Figure 5: Gantt chart showing planned vs. completed progress shading against a status date.*
 
 ---
 

@@ -4,37 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-07 — Simplex Tableau & Extreme-Point Walker</title>
+<link rel="stylesheet" href="simulators.css">
 <style>
-  :root {
-    --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
-    --text:#24262b; --muted:#656b76; --accent:#d4d8df; --accent-ink:#24262b;
-    --gold:#a85c13; --green:#32833f; --blue:#3677b7; --red:#c3424f;
-    --plot-grid:#e3e5e9; --plot-tick:#666b75; --plot-axis:#727782;
-    --plot-feasible:rgba(54,119,183,.16); --candidate-bg:rgba(168,92,19,.14);
-    --pivot-row-bg:rgba(50,131,63,.12); --pivot-cell-bg:#a85c13; --z-border:#3677b7;
-    --r:16px;
-  }
-  @media(prefers-color-scheme:dark) {
-    :root {
-      --chip:#161616; --chip-h:#242424; --line:#222222;
-      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8; --accent-ink:#24262b;
-      --gold:#e5b078; --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92;
-      --plot-grid:#36373b; --plot-tick:#808088; --plot-axis:#8a8a92;
-      --plot-feasible:rgba(143,184,232,.2); --candidate-bg:#e5b07818;
-      --pivot-row-bg:#9fd19a14; --pivot-cell-bg:#e5b078; --z-border:#8fb8e8;
-    }
-  }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { background:transparent!important; }
-  body { margin:0; padding:10px; color:var(--text); font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
-  .wrap { max-width:900px; margin:0 auto; padding:14px; background:transparent; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
-  button,select {
-    font:inherit; font-size:14px; font-weight:500; color:var(--muted); background:var(--chip);
-    border:1px solid transparent; border-radius:999px; padding:9px 16px; min-height:40px;
-    cursor:pointer; white-space:nowrap;
-  }
-  button:hover,select:hover { background:var(--chip-h); color:var(--text); }
+  .wrap { max-width:900px; display:block; }
+  .bar { margin-bottom:12px; }
   #pre { flex:0 1 360px; min-width:220px; }
   label { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
   input[type=range] { accent-color:var(--green); }
@@ -49,9 +22,11 @@
   td.pv { background:var(--pivot-cell-bg); color:var(--accent-ink); font-weight:700; }
   tr.z td { border-top:2px solid var(--z-border); }
   #msg { padding:10px 0; color:var(--gold); min-height:42px; font-size:14px; }
-  canvas { width:100%; height:auto; display:block; background:transparent; border-radius:var(--r); }
+  canvas { border-radius:var(--r); }
   #log { padding:8px 0; color:var(--muted); font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; max-height:150px; overflow-y:auto; }
-  @media(max-width:700px) { body{padding:6px}.wrap{padding:10px}.split{grid-template-columns:minmax(0,1fr)} }
+  :root { --candidate-bg:rgba(168,92,19,.14); --pivot-row-bg:rgba(50,131,63,.12); --pivot-cell-bg:#a85c13; --z-border:#3677b7; }
+  @media(prefers-color-scheme:dark) { :root { --candidate-bg:#e5b07818; --pivot-row-bg:#9fd19a14; --pivot-cell-bg:#e5b078; --z-border:#8fb8e8; } }
+  @media(max-width:700px) { .split { grid-template-columns:minmax(0,1fr); } }
 </style>
 </head>
 <body>

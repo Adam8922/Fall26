@@ -4,43 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-05 — Ford-Fulkerson Augmenting Path & Residual Animator</title>
+<link rel="stylesheet" href="simulators.css">
 <style>
-  :root {
-    --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
-    --text:#24262b; --muted:#656b76; --accent:#d4d8df; --accent-ink:#24262b;
-    --gold:#a85c13; --green:#32833f; --blue:#3677b7; --red:#c3424f;
-    --table-head:#f1f2f5; --r:16px;
-  }
-  @media(prefers-color-scheme:dark) {
-    :root {
-      --chip:#161616; --chip-h:#242424; --line:#222222;
-      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8; --accent-ink:#24262b;
-      --gold:#e5b078; --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92;
-      --table-head:#161616;
-    }
-  }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { background:transparent!important; }
-  body { margin:0; padding:10px; color:var(--text); font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
-  .wrap { max-width:900px; margin:0 auto; padding:14px; display:flex; flex-direction:column; gap:12px; background:transparent; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  button,select {
-    font:inherit; font-size:14px; font-weight:500; color:var(--muted); background:var(--chip);
-    border:1px solid transparent; border-radius:999px; padding:9px 16px; min-height:40px;
-    cursor:pointer; white-space:nowrap;
-  }
-  button:hover,select:hover { background:var(--chip-h); color:var(--text); }
+  .wrap { max-width:900px; }
   #pre { flex:0 1 270px; min-width:190px; }
   label { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; white-space:nowrap; }
-  input[type=range] { accent-color:var(--green); }
-  input[type=checkbox] { accent-color:var(--green); }
-  canvas { width:100%; height:auto; display:block; background:transparent; border-radius:var(--r); }
+  input[type=range], input[type=checkbox] { accent-color:var(--green); }
+  canvas { border-radius:var(--r); }
   .table-wrap { overflow-x:auto; }
   table { border-collapse:collapse; width:100%; min-width:500px; font:13px ui-monospace,SFMono-Regular,Menlo,monospace; }
   th,td { border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; }
   th { background:var(--table-head); color:var(--muted); font-weight:600; }
   #cut { color:var(--green); font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap:anywhere; }
-  @media(max-width:700px) { body{padding:6px}.wrap{padding:10px} }
 </style>
 </head>
 <body>

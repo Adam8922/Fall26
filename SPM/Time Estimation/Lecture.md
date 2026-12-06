@@ -159,8 +159,7 @@ The total is a plain sum, which is appropriate when the activities run one after
 
 The same five activities are placed on a weekly timeline (W1 to W6) as a **Gantt chart**.
 
-> [!todo] Asset Placeholder - Image
-> **Gantt chart from the scheduling example.** A horizontal bar chart with week columns W1 to W6 across the top and five rows: Requirements, Design, Coding, Testing, Deployment. The bars run left to right, each starting about where the previous one ends. Requirements sits in W1. Design follows in W2. Coding is the longest bar, running from late W2 to late W4. Testing runs from late W4 into W5. Deployment is a short bar at the end of W5 that just reaches W6.
+![[Assets/Figures/gantt-time-estimation.svg]]
 
 Approximate reading of the chart (positions are estimated by eye, not given as numbers on the slide):
 
@@ -300,8 +299,51 @@ $$t = 1.55 \times 12 = 18.6 \text{ months}$$
 > [!important] Answer
 > The estimated duration is about **1.55 years, or 18.6 months**.
 
-> [!todo] Asset Placeholder - Simulator
-> **Software equation calculator.** Inputs: $LOC$, $P$, and $E$, with $B$ chosen from a dropdown that follows the table in 3.2. Outputs: $t$ in years and in months, with the intermediate values (the ratio $(LOC/P)^3$, the value under the root) shown step by step. Optional second panel: effort $E$ as a function of duration $t$ for fixed $LOC$, $B$, and $P$.
+```dataviewjs
+const p = "Assets/Simulators/software-equation-calculator.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
+
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:none;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) {
+    f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+  }
+};
+
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) {
+    new ResizeObserver(resize).observe(doc.body);
+  }
+});
+
+f.srcdoc = html;
+```
 
 ### 3.5 What the Equation Implies
 
@@ -360,8 +402,51 @@ Expected times:
 > [!note] What the Slides Leave Out
 > The slides do not give the unit of $a$, $m$, and $b$, and do not give dependencies between activities A to D. Because of that, no total project duration is derived from them.
 
-> [!todo] Asset Placeholder - Simulator
-> **PERT calculator.** Inputs: $a$, $m$, $b$ for one task. Outputs: $t_e$ and a small bar showing where $t_e$ sits between $a$ and $b$, so the pull toward the longer side is visible when the estimates are skewed.
+```dataviewjs
+const p = "Assets/Simulators/pert-calculator.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const adapter = app.vault.adapter;
+const katexJs = await adapter.read("Assets/katex/katex.min.js");
+let katexCss = await adapter.read("Assets/katex/katex.min.css");
+
+const fonts = [...new Set([...katexCss.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(([, path]) => path))];
+for (const path of fonts) {
+  const bytes = new Uint8Array(await adapter.readBinary(`Assets/katex/${path}`));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  const dataUrl = `data:font/woff2;base64,${btoa(binary)}`;
+  katexCss = katexCss.replaceAll(`url(${path})`, `url("${dataUrl}")`);
+}
+
+const safeKatexJs = katexJs.replace(/<\/script/gi, "<\\/script");
+html = html.replace("<head>", `<head><style>${katexCss}</style><script>${safeKatexJs}\n</script>`);
+
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:none;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) {
+    f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+  }
+};
+
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) {
+    new ResizeObserver(resize).observe(doc.body);
+  }
+});
+
+f.srcdoc = html;
+```
 
 ---
 

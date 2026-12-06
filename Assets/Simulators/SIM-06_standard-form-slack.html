@@ -4,36 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIM-06 — Standard Form & Slack Visualizer</title>
+<link rel="stylesheet" href="simulators.css">
 <style>
-  :root {
-    --chip:#e9ebef; --chip-h:#dfe2e7; --line:#d8dbe2;
-    --text:#24262b; --muted:#656b76; --accent:#d4d8df;
-    --gold:#a85c13; --green:#32833f; --blue:#3677b7; --red:#c3424f; --purple:#8e63bd;
-    --green-bg:rgba(50,131,63,.28); --red-bg:rgba(195,66,79,.12);
-    --plot-grid:#e3e5e9; --plot-tick:#666b75; --plot-axis:#727782;
-    --plot-feasible:rgba(54,119,183,.16); --r:16px;
-  }
-  @media(prefers-color-scheme:dark) {
-    :root {
-      --chip:#161616; --chip-h:#242424; --line:#222222;
-      --text:#ececee; --muted:#9a9aa2; --accent:#d4d4d8;
-      --gold:#e5b078; --green:#9fd19a; --blue:#8fb8e8; --red:#e68a92; --purple:#b99ae0;
-      --green-bg:#9fd19a35; --red-bg:#e68a9214;
-      --plot-grid:#36373b; --plot-tick:#808088; --plot-axis:#8a8a92;
-      --plot-feasible:rgba(143,184,232,.2);
-    }
-  }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { background:transparent!important; }
-  body { margin:0; padding:10px; color:var(--text); font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
-  .wrap { max-width:900px; margin:0 auto; padding:14px; background:transparent; }
-  .bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-  button,select {
-    font:inherit; font-size:14px; font-weight:500; color:var(--muted); background:var(--chip);
-    border:1px solid transparent; border-radius:999px; padding:9px 16px; min-height:40px;
-    cursor:pointer; white-space:nowrap;
-  }
-  button:hover,select:hover { background:var(--chip-h); color:var(--text); }
+  :root { --green-bg:rgba(50,131,63,.28); }
+  @media(prefers-color-scheme:dark) { :root { --green-bg:#9fd19a35; } }
+  .wrap { max-width:900px; display:block; }
+  .bar { margin-bottom:12px; }
   #preset { min-width:180px; }
   #cornerButtons { display:flex; flex-wrap:wrap; gap:6px; }
   #cornerButtons button { padding:7px 12px; min-height:36px; }
@@ -41,7 +17,7 @@
   .left,.right { min-width:0; }
   .right { display:flex; flex-direction:column; gap:14px; }
   .right-title { color:var(--gold); font-weight:700; }
-  canvas { width:100%; height:auto; display:block; background:transparent; border-radius:var(--r); cursor:grab; }
+  canvas { border-radius:var(--r); cursor:grab; }
   canvas:active { cursor:grabbing; }
   .eq-box { background:var(--chip); border-radius:14px; padding:12px 14px; font:13px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap:anywhere; }
   .bar-group { display:flex; flex-direction:column; gap:6px; }
@@ -54,7 +30,7 @@
   .slack-value { color:var(--green); font-weight:700; }
   .obj-value { color:var(--blue); font-weight:700; }
   #statusMsg { color:var(--muted); font-size:13px; }
-  @media(max-width:700px) { body{padding:6px}.wrap{padding:10px}.split{grid-template-columns:minmax(0,1fr)} }
+  @media(max-width:700px) { .split { grid-template-columns:minmax(0,1fr); } }
 </style>
 </head>
 <body>

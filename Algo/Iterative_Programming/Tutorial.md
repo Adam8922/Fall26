@@ -123,6 +123,8 @@ To solve a two-variable LP graphically:
 ```dataviewjs
 const p = "Assets/Simulators/SIM-02_lp-geometry.html";
 let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const adapter = app.vault.adapter;
 const katexJs = await adapter.read("Assets/katex/katex.min.js");
 let katexCss = await adapter.read("Assets/katex/katex.min.css");
@@ -212,7 +214,9 @@ An LP has three possible outcomes:
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -325,7 +329,9 @@ f.srcdoc = html.replace("</body>", `<script>requestAnimationFrame(()=>selectCase
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-06_standard-form-slack.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -344,7 +350,9 @@ f.srcdoc = html.replace("</body>", `<script>requestAnimationFrame(()=>{const s=d
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-07_simplex-tableau.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -437,7 +445,9 @@ f.srcdoc = html.replace("</body>", `<script>requestAnimationFrame(()=>{const s=d
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-07_simplex-tableau.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -499,7 +509,9 @@ When two linear constraints define parallel boundary lines whose valid half-plan
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-03_lp-outcomes.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -586,7 +598,9 @@ f.srcdoc = html.replace("</body>", `<script>requestAnimationFrame(()=>selectCase
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-05_augmenting-path.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");

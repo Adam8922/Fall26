@@ -5,137 +5,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SIM-02 — LP Geometry Explorer & Level-Line Sweeper</title>
+  <link rel="stylesheet" href="simulators.css">
   <style>
-    :root {
-      --inner: transparent;
-      --chip: #e9ebef;
-      --chip-h: #dfe2e7;
-      --line: #d8dbe2;
-      --text: #24262b;
-      --muted: #656b76;
-      --accent: #d4d8df;
-      --green: #32833f;
-      --blue: #3677b7;
-      --red: #c3424f;
-      --gold: #a85c13;
-      --purple: #8e63bd;
-      --cyan: #169aa8;
-      --orange: #a85c13;
-      --green-bg: rgba(50, 131, 63, .12);
-      --red-bg: rgba(195, 66, 79, .12);
-      --best-bg: rgba(50, 131, 63, .12);
-      --table-line: #d8dbe2;
-      --plot-grid: #e3e5e9;
-      --plot-tick: #666b75;
-      --plot-axis: #727782;
-      --plot-label: #545a64;
-      --plot-outline: #ffffff;
-      --plot-feasible: rgba(54, 119, 183, .16);
-      --r: 16px;
-    }
-
-    @media(prefers-color-scheme:dark) {
-      :root {
-        --inner: transparent;
-        --chip: #161616;
-        --chip-h: #242424;
-        --line: #222222;
-        --text: #ececee;
-        --muted: #9a9aa2;
-        --accent: #d4d4d8;
-        --green: #9fd19a;
-        --blue: #8fb8e8;
-        --red: #e68a92;
-        --gold: #e5b078;
-        --purple: #b99ae0;
-        --cyan: #7ccdd6;
-        --orange: #e5b078;
-        --green-bg: #9fd19a14;
-        --red-bg: #e68a9214;
-        --best-bg: #9fd19a14;
-        --table-line: #383a40;
-        --plot-grid: #36373b;
-        --plot-tick: #808088;
-        --plot-axis: #8a8a92;
-        --plot-label: #a0a0a8;
-        --plot-outline: #000000;
-        --plot-feasible: rgba(143, 184, 232, .2);
-      }
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent
-    }
-
-    html,
-    body {
-      background: transparent !important
-    }
-
-    body {
-      margin: 0;
-      padding: 10px;
-      color: var(--text);
-      font: 15px/1.5 Inter, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif
-    }
-
     .wrap {
       max-width: 900px;
-      margin: 0 auto;
-      padding: 14px;
-      background: transparent;
-      display: flex;
-      flex-direction: column;
-      gap: 12px
     }
 
     .bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
       width: 100%;
       padding: 0;
-      background: transparent
-    }
-
-    button,
-    select {
-      font: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--muted);
-      background: var(--chip);
-      border: 1px solid transparent;
-      border-radius: 999px;
-      padding: 9px 16px;
-      min-height: 40px;
-      cursor: pointer
-    }
-
-    button:hover,
-    select:hover {
-      background: var(--chip-h);
-      color: var(--text)
+      background: transparent;
     }
 
     .controls button {
       flex: 1 1 100px;
-      white-space: nowrap
     }
 
     #pre {
       flex: 2 1 190px;
-      min-width: 160px
+      min-width: 160px;
     }
 
     .sweep {
-      display: flex;
-      align-items: center;
       gap: 8px;
       flex: 2 1 220px;
-      min-width: 200px
+      min-width: 200px;
     }
 
     label {
@@ -144,57 +38,16 @@
       gap: 8px;
       color: var(--muted);
       font-size: 14px;
-      white-space: nowrap
+      white-space: nowrap;
     }
 
-    input[type=range] {
+    .sweep input[type=range] {
       --p: 100%;
-      flex: 1;
       min-width: 70px;
-      height: 32px;
-      background: transparent;
-      -webkit-appearance: none;
-      appearance: none
-    }
-
-    input[type=range]::-webkit-slider-runnable-track {
-      height: 8px;
-      border-radius: 99px;
-      background: linear-gradient(to right, var(--green) var(--p), var(--chip-h) var(--p))
-    }
-
-    input[type=range]::-moz-range-track {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--chip-h)
-    }
-
-    input[type=range]::-moz-range-progress {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--green)
-    }
-
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 24px;
-      height: 24px;
-      margin-top: -8px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: none
-    }
-
-    input[type=range]::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: none
     }
 
     .editor {
-      align-items: stretch
+      align-items: stretch;
     }
 
     textarea {
@@ -207,23 +60,23 @@
       color: var(--text);
       background: var(--chip);
       font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-      resize: vertical
+      resize: vertical;
     }
 
     .editor button {
       flex: 0 1 140px;
-      align-self: flex-start
+      align-self: flex-start;
     }
 
     .help {
       flex: 1 1 250px;
       color: var(--muted);
-      font-size: 13px
+      font-size: 13px;
     }
 
     .help code {
       color: var(--text);
-      font-size: .95em
+      font-size: .95em;
     }
 
     #msg {
@@ -234,79 +87,67 @@
       padding: 8px 14px;
       min-height: 40px;
       color: var(--text);
-      font-size: 14px
+      font-size: 14px;
     }
 
     #msg .katex {
       font-size: 1.05em;
-      white-space: nowrap
+      white-space: nowrap;
     }
 
     .layout {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
       gap: 12px;
-      align-items: start
+      align-items: start;
     }
 
     .left,
     .right {
-      min-width: 0
+      min-width: 0;
     }
 
     .right {
-      overflow-x: auto
+      overflow-x: auto;
     }
 
     canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      background: transparent;
-      border-radius: var(--r)
+      border-radius: var(--r);
     }
 
     table {
       border-collapse: collapse;
       width: 100%;
       color: var(--text);
-      font-size: 13px
+      font-size: 13px;
     }
 
     th,
     td {
       border-bottom: 1px solid var(--table-line);
       padding: 8px 10px;
-      text-align: center
+      text-align: center;
     }
 
     th {
       color: var(--muted);
-      font-weight: 600
+      font-weight: 600;
     }
 
     td .katex,
     th .katex {
-      font-size: 1em
+      font-size: 1em;
     }
 
     tr.best td {
       background: var(--best-bg);
       color: var(--green);
-      font-weight: 700
+      font-weight: 700;
     }
 
     @media(max-width:700px) {
-      body {
-        padding: 6px
-      }
-
-      .wrap {
-        padding: 10px
-      }
-
       .layout {
-        grid-template-columns: minmax(0, 1fr)
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   </style>

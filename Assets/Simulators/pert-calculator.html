@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PERT Three-Point Estimation Calculator</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="simulators.css">
+  <style>
+    .panel {
+      padding: 14px 16px;
+    }
+
+    .top-bar {
+      margin-bottom: 12px;
+    }
+
+    .inputs-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .calc-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--chip);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+
+    .canvasbox {
+      padding: 8px 10px 4px;
+    }
+
+    .bar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px 2px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="chips">
+      <button class="active" onclick="applyPreset(2, 4, 6, this)">Activity A (2, 4, 6)</button>
+      <button onclick="applyPreset(3, 5, 7, this)">Activity B (3, 5, 7)</button>
+      <button onclick="applyPreset(2, 3, 4, this)">Activity C (2, 3, 4)</button>
+      <button onclick="applyPreset(4, 6, 8, this)">Activity D (4, 6, 8)</button>
+      <button onclick="applyPreset(2, 4, 12, this)">Right-Skewed (2, 4, 12)</button>
+      <button onclick="applyPreset(1, 9, 11, this)">Left-Skewed (1, 9, 11)</button>
+    </div>
+
+    <div class="panel">
+      <div class="top-bar">
+        <div class="formula" id="main-formula"></div>
+        <div class="badge info" id="skew-badge">Symmetric: t_e = m</div>
+      </div>
+
+      <div class="inputs-grid">
+        <div class="field">
+          <div class="field-head">
+            <span><span class="dot" style="background:var(--green)"></span><span id="lbl-a">Optimistic (a)</span></span>
+            <span style="color:var(--muted);font-weight:400;">Best case</span>
+          </div>
+          <input id="in-a" type="number" min="0" max="1000" step="0.5" value="2" oninput="onNumInput('a')">
+          <input id="rng-a" type="range" min="0" max="20" step="0.5" value="2" style="--c:var(--green)" oninput="onRangeInput('a')">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span><span class="dot" style="background:var(--blue)"></span><span id="lbl-m">Most likely (m)</span></span>
+            <span style="color:var(--muted);font-weight:400;">Normal case</span>
+          </div>
+          <input id="in-m" type="number" min="0" max="1000" step="0.5" value="4" oninput="onNumInput('m')">
+          <input id="rng-m" type="range" min="0" max="20" step="0.5" value="4" style="--c:var(--blue)" oninput="onRangeInput('m')">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span><span class="dot" style="background:var(--orange)"></span><span id="lbl-b">Pessimistic (b)</span></span>
+            <span style="color:var(--muted);font-weight:400;">Worst case</span>
+          </div>
+          <input id="in-b" type="number" min="0" max="1000" step="0.5" value="6" oninput="onNumInput('b')">
+          <input id="rng-b" type="range" min="0" max="20" step="0.5" value="6" style="--c:var(--orange)" oninput="onRangeInput('b')">
+        </div>
+      </div>
+
+      <div class="results-row">
+        <div class="stat primary">
+          <span class="stat-lbl" id="lbl-te-stat">Expected duration (t_e)</span>
+          <span class="stat-val" id="out-te">4.00</span>
+        </div>
+        <div class="stat">
+          <span class="stat-lbl">Pull from m (t_e &minus; m)</span>
+          <span class="stat-val" id="out-pull">0.00</span>
+        </div>
+        <div class="stat">
+          <span class="stat-lbl">Tail lengths (m &minus; a vs. b &minus; m)</span>
+          <span class="stat-val" id="out-arms">2.00 vs. 2.00</span>
+        </div>
+      </div>
+
+      <div class="calc-box">
+        <span id="calc-standard"></span>
+        <span id="calc-skew"></span>
+      </div>
+    </div>
+
+    <div class="canvasbox">
+      <div class="bar-head">
+        <span id="bar-title">Position of t_e between a and b</span>
+        <span id="bar-subtitle">Drag sliders or pick a skewed preset to see the pull</span>
+      </div>
+      <canvas id="cv"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const cv = $('cv'), ctx = cv.getContext('2d');
+    const FONT = 'Inter,-apple-system,system-ui,sans-serif';
+
+    function mini(src) {
+      return src
+        .replace(/\\dfrac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+        .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+        .replace(/\\text\{([^}]*)\}/g, '$1')
+        .replace(/\\times/g, '×')
+        .replace(/\\approx/g, '≈')
+        .replace(/\{|\}/g, '');
+    }
+
+    function rich(el, str) {
+      el.innerHTML = '';
+      str.split('$').forEach((part, i) => {
+        if (i % 2 === 0) { el.appendChild(document.createTextNode(part)); return; }
+        const s = document.createElement('span');
+        if (window.katex) {
+          try { katex.render(part, s, { throwOnError: false, output: 'html' }); el.appendChild(s); return; } catch (e) { }
+        }
+        s.className = 'm';
+        s.textContent = mini(part);
+        el.appendChild(s);
+      });
+    }
+
+    function fmt(n, d = 2) {
+      if (!Number.isFinite(n)) return '—';
+      return Number(n.toFixed(d)).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function fmtTrim(n, d = 2) {
+      if (!Number.isFinite(n)) return '—';
+      return Number(n.toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
+    }
+
+    function updateSliderFill(el) {
+      const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+      const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+      el.style.setProperty('--p', pct + '%');
+    }
+
+    function clearChips() {
+      document.querySelectorAll('.chips button').forEach(b => b.classList.remove('active'));
+    }
+
+    function syncRangeBounds(vals) {
+      const top = Math.max(20, Math.ceil(Math.max(...vals) * 1.25));
+      ['a', 'm', 'b'].forEach(k => {
+        $('rng-' + k).max = top;
+      });
+    }
+
+    function applyPreset(a, m, b, btn) {
+      clearChips();
+      if (btn) btn.classList.add('active');
+      syncRangeBounds([a, m, b]);
+      $('in-a').value = a; $('rng-a').value = a;
+      $('in-m').value = m; $('rng-m').value = m;
+      $('in-b').value = b; $('rng-b').value = b;
+      recalc();
+    }
+
+    function onNumInput(k) {
+      clearChips();
+      const v = parseFloat($('in-' + k).value);
+      if (Number.isFinite(v)) {
+        const a = parseFloat($('in-a').value) || 0;
+        const m = parseFloat($('in-m').value) || 0;
+        const b = parseFloat($('in-b').value) || 0;
+        syncRangeBounds([a, m, b]);
+        $('rng-' + k).value = Math.min(parseFloat($('rng-' + k).max), Math.max(0, v));
+      }
+      recalc();
+    }
+
+    function onRangeInput(k) {
+      clearChips();
+      $('in-' + k).value = $('rng-' + k).value;
+      recalc();
+    }
+
+    let state = { a: 2, m: 4, b: 6, te: 4 };
+
+    function recalc() {
+      ['a', 'm', 'b'].forEach(k => updateSliderFill($('rng-' + k)));
+      const a = parseFloat($('in-a').value);
+      const m = parseFloat($('in-m').value);
+      const b = parseFloat($('in-b').value);
+
+      if (!Number.isFinite(a) || !Number.isFinite(m) || !Number.isFinite(b)) {
+        $('skew-badge').className = 'badge err';
+        $('skew-badge').textContent = 'Enter valid numbers for a, m, and b';
+        return;
+      }
+
+      const te = (a + 4 * m + b) / 6;
+      const pull = te - m;
+      const leftArm = m - a;
+      const rightArm = b - m;
+      const ordered = (a <= m && m <= b);
+
+      state = { a, m, b, te, pull, leftArm, rightArm, ordered };
+
+      $('out-te').textContent = fmt(te, 2);
+      const sign = pull > 1e-9 ? '+' : (pull < -1e-9 ? '−' : '');
+      $('out-pull').textContent = sign + fmt(Math.abs(pull), 2);
+      $('out-arms').textContent = `${fmtTrim(leftArm, 2)} vs. ${fmtTrim(rightArm, 2)}`;
+
+      const badge = $('skew-badge');
+      if (!ordered) {
+        badge.className = 'badge err';
+        badge.textContent = 'Check order: typically a ≤ m ≤ b';
+      } else if (Math.abs(pull) < 1e-9) {
+        badge.className = 'badge info';
+        badge.textContent = 'Symmetric (m − a = b − m): tₑ lands on m';
+      } else if (pull > 0) {
+        badge.className = 'badge warn';
+        badge.textContent = `Right-skewed: pessimistic tail pulls tₑ +${fmt(pull, 2)} above m`;
+      } else {
+        badge.className = 'badge ok';
+        badge.textContent = `Left-skewed: optimistic tail pulls tₑ −${fmt(Math.abs(pull), 2)} below m`;
+      }
+
+      rich($('calc-standard'), `$t_e = \\dfrac{${fmtTrim(a)} + 4(${fmtTrim(m)}) + ${fmtTrim(b)}}{6} = \\dfrac{${fmtTrim(a + 4 * m + b)}}{6} = ${fmt(te, 2)}$`);
+      const diff = rightArm - leftArm;
+      const diffSign = diff >= 0 ? '+' : '-';
+      rich($('calc-skew'), `$t_e = ${fmtTrim(m)} + \\dfrac{${fmtTrim(rightArm)} - ${fmtTrim(leftArm)}}{6} = ${fmtTrim(m)} ${diffSign} ${fmt(Math.abs(diff / 6), 2)}$`);
+
+      drawBar();
+    }
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function drawBar() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = cv.clientWidth || 700;
+      const h = 172;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      cv.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const { a, m, b, te } = state;
+      const minV = Math.min(a, m, b, te);
+      const maxV = Math.max(a, m, b, te);
+      const span = Math.max(1, maxV - minV);
+      const padV = span * 0.08;
+      const domMin = Math.max(0, minV - padV);
+      const domMax = maxV + padV;
+
+      const padL = 28, padR = 28;
+      const trackW = w - padL - padR;
+      const xOf = v => padL + ((v - domMin) / (domMax - domMin)) * trackW;
+
+      const cGrid = cssVar('--plot-grid');
+      const cAxis = cssVar('--plot-axis');
+      const cTick = cssVar('--plot-tick');
+      const cGreen = cssVar('--green');
+      const cBlue = cssVar('--blue');
+      const cOrange = cssVar('--orange');
+      const cGreenBg = cssVar('--green-bg');
+      const cOrangeBg = cssVar('--orange-bg');
+      const cPill = cssVar('--plot-pill-bg');
+      const cText = cssVar('--text');
+      const cLine = cssVar('--line');
+
+      const barY = 76;
+      const barH = 20;
+
+      // Full background range bar [min(a,b) .. max(a,b)]
+      const xa = xOf(a), xm = xOf(m), xb = xOf(b), xte = xOf(te);
+
+      // Left arm [a, m] and Right arm [m, b] when ordered
+      if (a <= m && m <= b && xb > xa) {
+        ctx.fillStyle = cGreenBg;
+        ctx.beginPath();
+        ctx.roundRect(xa, barY, Math.max(0, xm - xa), barH, [8, 0, 0, 8]);
+        ctx.fill();
+
+        ctx.fillStyle = cOrangeBg;
+        ctx.beginPath();
+        ctx.roundRect(xm, barY, Math.max(0, xb - xm), barH, [0, 8, 8, 0]);
+        ctx.fill();
+
+        ctx.strokeStyle = cLine;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(xa, barY, xb - xa, barH, 8);
+        ctx.stroke();
+
+        // Arm length captions inside or near the arms
+        ctx.font = `600 11px ${FONT}`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        if (xm - xa > 52) {
+          ctx.fillStyle = cGreen;
+          ctx.fillText(`m−a = ${fmtTrim(m - a, 1)}`, (xa + xm) / 2, barY + barH / 2);
+        }
+        if (xb - xm > 52) {
+          ctx.fillStyle = cOrange;
+          ctx.fillText(`b−m = ${fmtTrim(b - m, 1)}`, (xm + xb) / 2, barY + barH / 2);
+        }
+      } else {
+        const lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+        ctx.fillStyle = cGrid;
+        ctx.beginPath();
+        ctx.roundRect(lo, barY, Math.max(4, hi - lo), barH, 8);
+        ctx.fill();
+      }
+
+      // Axis line & ticks below bar
+      const axisY = barY + barH + 16;
+      ctx.strokeStyle = cAxis;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, axisY);
+      ctx.lineTo(w - padR, axisY);
+      ctx.stroke();
+
+      const tickCount = 6;
+      ctx.font = `11px ${FONT}`;
+      ctx.fillStyle = cTick;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= tickCount; i++) {
+        const tv = domMin + ((domMax - domMin) * i) / tickCount;
+        const tx = xOf(tv);
+        ctx.beginPath(); ctx.moveTo(tx, axisY - 3); ctx.lineTo(tx, axisY + 3); ctx.stroke();
+        ctx.fillText(fmtTrim(tv, 1), tx, axisY + 6);
+      }
+
+      // Draw pull arrow from m to te if skewed
+      if (Math.abs(xte - xm) > 3) {
+        const arrowY = barY - 12;
+        ctx.strokeStyle = cText;
+        ctx.fillStyle = cText;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(xm, arrowY);
+        ctx.lineTo(xte, arrowY);
+        ctx.stroke();
+
+        const dir = xte > xm ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(xte, arrowY);
+        ctx.lineTo(xte - dir * 6, arrowY - 4);
+        ctx.lineTo(xte - dir * 6, arrowY + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Vertical marker lines for a, m, b, te
+      function drawMarker(x, color, label, topOffset, showDot = true) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, barY - 4);
+        ctx.lineTo(x, barY + barH + 4);
+        ctx.stroke();
+
+        if (showDot) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, barY + barH / 2, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = cPill;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        ctx.font = `600 11.5px ${FONT}`;
+        const tw = ctx.measureText(label).width + 14;
+        const px = Math.min(w - padR - tw, Math.max(padL, x - tw / 2));
+        const py = topOffset;
+        ctx.fillStyle = cPill;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(px, py, tw, 22, 999);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, px + tw / 2, py + 11);
+      }
+
+      // Bottom labels for a and b, top labels for m and te (staggered if close)
+      drawMarker(xa, cGreen, `a = ${fmtTrim(a, 1)}`, barY + barH + 40, false);
+      drawMarker(xb, cOrange, `b = ${fmtTrim(b, 1)}`, barY + barH + 40, false);
+
+      const mCloseToTe = Math.abs(xte - xm) < 82;
+      drawMarker(xm, cBlue, `m = ${fmtTrim(m, 1)}`, mCloseToTe ? 34 : 10, true);
+      drawMarker(xte, cText, `tₑ = ${fmt(te, 2)}`, 6, true);
+    }
+
+    function init() {
+      rich($('main-formula'), `$t_e = \\dfrac{a + 4m + b}{6}$`);
+      rich($('lbl-a'), `Optimistic ($a$)`);
+      rich($('lbl-m'), `Most likely ($m$)`);
+      rich($('lbl-b'), `Pessimistic ($b$)`);
+      rich($('lbl-te-stat'), `Expected time ($t_e$)`);
+      rich($('bar-title'), `Position of $t_e$ between $a$ and $b$`);
+      recalc();
+    }
+
+    window.addEventListener('resize', () => drawBar());
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => drawBar());
+    }
+    init();
+  </script>
+</body>
+
+</html>

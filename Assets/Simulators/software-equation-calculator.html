@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software Equation Calculator (Putnam &amp; Myers)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="simulators.css">
+  <style>
+    .panel {
+      padding: 14px 16px;
+    }
+
+    .top-bar {
+      margin-bottom: 12px;
+    }
+
+    .inputs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .steps-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 10px;
+    }
+
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--chip);
+      font-size: 13.5px;
+    }
+
+    .step-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .step-math {
+      color: var(--text);
+      overflow-x: auto;
+    }
+
+    .curve-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .canvasbox {
+      border-radius: 12px;
+    }
+
+    .sweep {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--chip);
+      border-radius: 12px;
+    }
+
+    .sweep .lbl {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .sweep .val {
+      min-width: 132px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    @media(max-width:560px) {
+      .sweep {
+        flex-wrap: wrap;
+      }
+
+      .sweep .val {
+        min-width: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="chips">
+      <button class="active" data-preset="example" onclick="applyPreset('example', this)">Worked Example (50 KLOC)</button>
+      <button data-preset="small" onclick="applyPreset('small', this)">10 KLOC (B = 0.16)</button>
+      <button data-preset="k20" onclick="applyPreset('k20', this)">20 KLOC (B = 0.18)</button>
+      <button data-preset="k30" onclick="applyPreset('k30', this)">30 KLOC (B = 0.28)</button>
+      <button data-preset="k40" onclick="applyPreset('k40', this)">40 KLOC (B = 0.34)</button>
+      <button data-preset="large" onclick="applyPreset('large', this)">80 KLOC (B = 0.39)</button>
+    </div>
+
+    <div class="panel">
+      <div class="top-bar">
+        <div class="formula" id="main-formula"></div>
+        <div class="badge ok" id="table-status">50 KLOC &rarr; B = 0.37 (Table 3.2)</div>
+      </div>
+
+      <div class="inputs-grid">
+        <div class="field">
+          <div class="field-head">
+            <span id="lbl-loc">Software size (LOC)</span>
+            <span class="field-sub" id="kloc-note">50.0 KLOC</span>
+          </div>
+          <input id="in-loc" type="number" min="1000" max="500000" step="1000" value="50000" oninput="onLocInput()">
+          <input id="rng-loc" type="range" min="5000" max="120000" step="1000" value="50000" oninput="onLocRange()">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span id="lbl-b">Special skills factor (B)</span>
+            <span class="field-sub">Table 3.2</span>
+          </div>
+          <select id="in-b" onchange="onParamChange()">
+            <option value="0.16">0.16 &mdash; 5 to 15 KLOC</option>
+            <option value="0.18">0.18 &mdash; 20 KLOC</option>
+            <option value="0.28">0.28 &mdash; 30 KLOC</option>
+            <option value="0.34">0.34 &mdash; 40 KLOC</option>
+            <option value="0.37" selected>0.37 &mdash; 50 KLOC</option>
+            <option value="0.39">0.39 &mdash; More than 70 KLOC</option>
+          </select>
+          <span class="field-sub" id="b-hint">Matches 50 KLOC in Table 3.2</span>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span id="lbl-p">Productivity parameter (P)</span>
+            <span class="field-sub">Higher = faster</span>
+          </div>
+          <input id="in-p" type="number" min="500" max="100000" step="500" value="10000" oninput="onPInput()">
+          <input id="rng-p" type="range" min="2000" max="30000" step="500" value="10000" oninput="onPRange()">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span id="lbl-e">Effort (E, person-years)</span>
+            <span class="field-sub">In person-years</span>
+          </div>
+          <input id="in-e" type="number" min="0.5" max="200" step="0.5" value="8" oninput="onEInput()">
+          <input id="rng-e" type="range" min="1" max="30" step="0.5" value="8" oninput="onERange()">
+        </div>
+      </div>
+
+      <div class="results-row">
+        <div class="stat primary">
+          <span class="stat-lbl">Duration (t, years)</span>
+          <span class="stat-val" id="out-years">1.55 years</span>
+        </div>
+        <div class="stat primary">
+          <span class="stat-lbl">Duration (t, months)</span>
+          <span class="stat-val" id="out-months">18.6 months</span>
+        </div>
+        <div class="stat">
+          <span class="stat-lbl">4th-Root Check (E)</span>
+          <span class="stat-val" id="out-check">8.00 py</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="steps-title">Step-by-Step Intermediate Values</div>
+      <div class="steps-list">
+        <div class="step-item">
+          <span class="step-name">1. Size-to-productivity ratio</span>
+          <span class="step-math" id="step-1"></span>
+        </div>
+        <div class="step-item">
+          <span class="step-name">2. Value under the fourth root</span>
+          <span class="step-math" id="step-2"></span>
+        </div>
+        <div class="step-item">
+          <span class="step-name">3. Fourth root (square root twice)</span>
+          <span class="step-math" id="step-3"></span>
+        </div>
+        <div class="step-item">
+          <span class="step-name">4. Convert to months</span>
+          <span class="step-math" id="step-4"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="curve-head">
+        <div>
+          <span class="steps-title" style="margin:0;">Effort vs. Duration Trade-off Curve</span>
+          <span class="field-sub" id="curve-formula" style="margin-left:8px;"></span>
+        </div>
+        <div class="badge info" id="curve-badge">E &prop; t<sup>-4</sup>: halving t multiplies E by 16&times;</div>
+      </div>
+      <div class="canvasbox">
+        <canvas id="cv"></canvas>
+      </div>
+      <div class="sweep">
+        <span class="lbl" id="sweep-lbl">Explore duration t:</span>
+        <input id="sw-t" type="range" min="0.5" max="3.5" step="0.01" value="1.55" oninput="onSweep()">
+        <span class="val" id="sweep-val">t = 1.55 yr &rarr; E = 8.00 py</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const cv = $('cv'), ctx = cv.getContext('2d');
+    const FONT = 'Inter,-apple-system,system-ui,sans-serif';
+
+    const SYM = { '\\times': '×', '\\approx': '≈', '\\sqrt': '√', '\\frac': '', '\\cdot': '·' };
+    function mini(src) {
+      return src
+        .replace(/\\sqrt\[4\]\{([^}]*)\}/g, '⁴√($1)')
+        .replace(/\\sqrt\{([^}]*)\}/g, '√($1)')
+        .replace(/\\dfrac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+        .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+        .replace(/\\text\{([^}]*)\}/g, '$1')
+        .replace(/\\times/g, '×')
+        .replace(/\\approx/g, '≈')
+        .replace(/\\cdot/g, '·')
+        .replace(/\\left|\\right/g, '')
+        .replace(/\{|\}/g, '');
+    }
+
+    function rich(el, str) {
+      el.innerHTML = '';
+      str.split('$').forEach((part, i) => {
+        if (i % 2 === 0) { el.appendChild(document.createTextNode(part)); return; }
+        const s = document.createElement('span');
+        if (window.katex) {
+          try { katex.render(part, s, { throwOnError: false, output: 'html' }); el.appendChild(s); return; } catch (e) { }
+        }
+        s.className = 'm';
+        s.textContent = mini(part);
+        el.appendChild(s);
+      });
+    }
+
+    function fmtNum(n, d = 2) {
+      if (!Number.isFinite(n)) return '—';
+      if (Math.abs(n) >= 1000 && Number.isInteger(n)) return n.toLocaleString('en-US');
+      return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function fmtTrim(n, maxD = 4) {
+      if (!Number.isFinite(n)) return '—';
+      return Number(n.toFixed(maxD)).toLocaleString('en-US', { maximumFractionDigits: maxD });
+    }
+
+    function updateSliderFill(el) {
+      const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+      const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+      el.style.setProperty('--p', pct + '%');
+    }
+
+    function expectedBForKloc(kloc) {
+      if (kloc >= 5 && kloc <= 15) return { b: '0.16', label: '5 to 15 KLOC' };
+      if (kloc === 20) return { b: '0.18', label: '20 KLOC' };
+      if (kloc === 30) return { b: '0.28', label: '30 KLOC' };
+      if (kloc === 40) return { b: '0.34', label: '40 KLOC' };
+      if (kloc === 50) return { b: '0.37', label: '50 KLOC' };
+      if (kloc > 70) return { b: '0.39', label: 'More than 70 KLOC' };
+      return null;
+    }
+
+    const PRESETS = {
+      example: { loc: 50000, b: '0.37', p: 10000, e: 8 },
+      small:   { loc: 10000, b: '0.16', p: 10000, e: 2 },
+      k20:     { loc: 20000, b: '0.18', p: 10000, e: 4 },
+      k30:     { loc: 30000, b: '0.28', p: 10000, e: 5 },
+      k40:     { loc: 40000, b: '0.34', p: 10000, e: 6 },
+      large:   { loc: 80000, b: '0.39', p: 10000, e: 12 }
+    };
+
+    function clearActiveChips() {
+      document.querySelectorAll('.chips button').forEach(btn => btn.classList.remove('active'));
+    }
+
+    function applyPreset(key, btn) {
+      const pr = PRESETS[key];
+      if (!pr) return;
+      clearActiveChips();
+      if (btn) btn.classList.add('active');
+      $('in-loc').value = pr.loc;
+      $('rng-loc').value = Math.min(120000, Math.max(5000, pr.loc));
+      $('in-b').value = pr.b;
+      $('in-p').value = pr.p;
+      $('rng-p').value = Math.min(30000, Math.max(2000, pr.p));
+      $('in-e').value = pr.e;
+      $('rng-e').value = Math.min(30, Math.max(1, pr.e));
+      recalc(true);
+    }
+
+    function onLocInput() {
+      clearActiveChips();
+      const v = parseFloat($('in-loc').value);
+      if (Number.isFinite(v)) $('rng-loc').value = Math.min(120000, Math.max(5000, v));
+      const kloc = v / 1000;
+      const match = expectedBForKloc(kloc);
+      if (match) $('in-b').value = match.b;
+      recalc(true);
+    }
+
+    function onLocRange() {
+      clearActiveChips();
+      const v = parseFloat($('rng-loc').value);
+      $('in-loc').value = v;
+      const match = expectedBForKloc(v / 1000);
+      if (match) $('in-b').value = match.b;
+      recalc(true);
+    }
+
+    function onPInput() {
+      clearActiveChips();
+      const v = parseFloat($('in-p').value);
+      if (Number.isFinite(v)) $('rng-p').value = Math.min(30000, Math.max(2000, v));
+      recalc(true);
+    }
+
+    function onPRange() {
+      clearActiveChips();
+      $('in-p').value = $('rng-p').value;
+      recalc(true);
+    }
+
+    function onEInput() {
+      clearActiveChips();
+      const v = parseFloat($('in-e').value);
+      if (Number.isFinite(v)) $('rng-e').value = Math.min(30, Math.max(1, v));
+      recalc(true);
+    }
+
+    function onERange() {
+      clearActiveChips();
+      $('in-e').value = $('rng-e').value;
+      recalc(true);
+    }
+
+    function onParamChange() {
+      clearActiveChips();
+      recalc(true);
+    }
+
+    let currentState = null;
+
+    function recalc(syncSweep = false) {
+      updateSliderFill($('rng-loc'));
+      updateSliderFill($('rng-p'));
+      updateSliderFill($('rng-e'));
+
+      const loc = parseFloat($('in-loc').value);
+      const b = parseFloat($('in-b').value);
+      const p = parseFloat($('in-p').value);
+      const e = parseFloat($('in-e').value);
+
+      const kloc = Number.isFinite(loc) ? loc / 1000 : NaN;
+      $('kloc-note').textContent = Number.isFinite(kloc) ? `${fmtTrim(kloc, 2)} KLOC` : '—';
+
+      const status = $('table-status');
+      const hint = $('b-hint');
+      const match = Number.isFinite(kloc) ? expectedBForKloc(kloc) : null;
+      if (!Number.isFinite(loc) || !Number.isFinite(p) || !Number.isFinite(e) || loc <= 0 || p <= 0 || e <= 0) {
+        status.className = 'badge err';
+        status.textContent = 'Enter positive values for LOC, P, and E';
+        hint.textContent = 'Using selected B = ' + b;
+        $('out-years').textContent = '—';
+        $('out-months').textContent = '—';
+        $('out-check').textContent = '—';
+        currentState = null;
+        drawCurve();
+        return;
+      }
+
+      if (match) {
+        if (match.b === $('in-b').value) {
+          status.className = 'badge ok';
+          status.textContent = `${fmtTrim(kloc, 1)} KLOC → B = ${b} (Table 3.2)`;
+          hint.textContent = `Matches ${match.label} in Table 3.2`;
+        } else {
+          status.className = 'badge warn';
+          status.textContent = `Table 3.2 lists B = ${match.b} for ${match.label}`;
+          hint.textContent = `Manual override (table lists ${match.b})`;
+        }
+      } else {
+        status.className = 'badge warn';
+        status.textContent = `${fmtTrim(kloc, 1)} KLOC is in a Table 3.2 gap — using selected B = ${b}`;
+        hint.textContent = 'Not listed in Table 3.2; using chosen dropdown value';
+      }
+
+      const ratio = loc / p;
+      const ratioCubed = Math.pow(ratio, 3);
+      const numerator = ratioCubed * b;
+      const underRoot = numerator / e;
+      const sqrtOnce = Math.sqrt(underRoot);
+      const tYears = Math.sqrt(sqrtOnce);
+      const tMonths = tYears * 12;
+      const eCheck = numerator / Math.pow(tYears, 4);
+
+      $('out-years').textContent = `${fmtNum(tYears, 2)} years`;
+      $('out-months').textContent = `${fmtNum(tMonths, 1)} months`;
+      $('out-check').textContent = `${fmtNum(eCheck, 2)} py`;
+
+      rich($('step-1'), `$\\frac{${fmtNum(loc, 0)}}{${fmtNum(p, 0)}} = ${fmtTrim(ratio, 3)} \\;\\Longrightarrow\\; \\left(\\frac{LOC}{P}\\right)^3 = ${fmtTrim(ratioCubed, 3)}$`);
+      rich($('step-2'), `$\\frac{${fmtTrim(ratioCubed, 3)} \\times ${b}}{${fmtTrim(e, 2)}} = \\frac{${fmtTrim(numerator, 3)}}{${fmtTrim(e, 2)}} = ${fmtTrim(underRoot, 5)}$`);
+      rich($('step-3'), `$\\sqrt{${fmtTrim(underRoot, 5)}} \\approx ${fmtTrim(sqrtOnce, 4)} \\;\\Longrightarrow\\; t = \\sqrt{${fmtTrim(sqrtOnce, 4)}} \\approx ${fmtTrim(tYears, 4)}\\text{ yr}$`);
+      rich($('step-4'), `$t = ${fmtTrim(tYears, 4)} \\times 12 \\approx ${fmtNum(tMonths, 1)}\\text{ months}$`);
+
+      const sw = $('sw-t');
+      const minT = Math.max(0.25, +(tYears * 0.45).toFixed(2));
+      const maxT = Math.max(2.5, +(tYears * 2.1).toFixed(2));
+      sw.min = minT;
+      sw.max = maxT;
+      sw.step = ((maxT - minT) / 200).toFixed(4);
+      if (syncSweep) {
+        sw.value = tYears.toFixed(2);
+      } else {
+        sw.value = Math.min(maxT, Math.max(minT, parseFloat(sw.value)));
+      }
+      updateSliderFill(sw);
+
+      currentState = { loc, b, p, e, numerator, tYears, tMonths };
+      onSweep();
+    }
+
+    function onSweep() {
+      const sw = $('sw-t');
+      updateSliderFill(sw);
+      if (!currentState) {
+        $('sweep-val').textContent = '—';
+        drawCurve();
+        return;
+      }
+      const tSw = parseFloat(sw.value);
+      const eSw = currentState.numerator / Math.pow(tSw, 4);
+      const mult = eSw / currentState.e;
+      $('sweep-val').textContent = `t = ${fmtNum(tSw, 2)} yr → E = ${fmtNum(eSw, 2)} py (${fmtNum(mult, 2)}×)`;
+      drawCurve(tSw, eSw);
+    }
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function drawCurve(tSw, eSw) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = cv.clientWidth || 700;
+      const h = 235;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      cv.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      if (!currentState) return;
+
+      const pad = { l: 56, r: 22, t: 22, b: 36 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const minT = parseFloat($('sw-t').min);
+      const maxT = parseFloat($('sw-t').max);
+      const maxE = Math.min(Math.max(currentState.e * 4.5, (eSw || 0) * 1.15, 10), currentState.numerator / Math.pow(minT, 4));
+      const yMax = Math.max(currentState.e * 3.5, Math.min(maxE, currentState.e * 8));
+
+      const xOf = t => pad.l + ((t - minT) / (maxT - minT)) * pw;
+      const yOf = eVal => pad.t + ph - (Math.min(eVal, yMax) / yMax) * ph;
+
+      const cGrid = cssVar('--plot-grid');
+      const cAxis = cssVar('--plot-axis');
+      const cTick = cssVar('--plot-tick');
+      const cLabel = cssVar('--plot-axis-label');
+      const cBlue = cssVar('--blue');
+      const cGreen = cssVar('--green');
+      const cOrange = cssVar('--orange');
+      const cPill = cssVar('--plot-pill-bg');
+      const cText = cssVar('--text');
+
+      // Grid lines
+      ctx.strokeStyle = cGrid;
+      ctx.lineWidth = 1;
+      const ySteps = 4;
+      ctx.font = `11px ${FONT}`;
+      ctx.fillStyle = cTick;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= ySteps; i++) {
+        const val = (yMax * i) / ySteps;
+        const y = pad.t + ph - (i / ySteps) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillText(fmtTrim(val, 1), pad.l - 8, y);
+      }
+
+      const xSteps = 5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= xSteps; i++) {
+        const tv = minT + ((maxT - minT) * i) / xSteps;
+        const x = pad.l + (i / xSteps) * pw;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.fillText(tv.toFixed(2) + 'y', x, pad.t + ph + 6);
+      }
+
+      // Axes
+      ctx.strokeStyle = cAxis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, pad.t + ph);
+      ctx.lineTo(pad.l + pw, pad.t + ph);
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = cLabel;
+      ctx.font = `600 11.5px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Duration t (years)', pad.l + pw / 2, h - 2);
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textBaseline = 'top';
+      ctx.fillText('Effort E (person-years)', 0, 0);
+      ctx.restore();
+
+      // Curve E(t)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l, pad.t, pw, ph);
+      ctx.clip();
+
+      ctx.strokeStyle = cBlue;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      let started = false;
+      const samples = 160;
+      for (let i = 0; i <= samples; i++) {
+        const tv = minT + ((maxT - minT) * i) / samples;
+        const ev = currentState.numerator / Math.pow(tv, 4);
+        const x = xOf(tv);
+        const y = pad.t + ph - (ev / yMax) * ph;
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Current solved point (tYears, e)
+      const sx = xOf(currentState.tYears);
+      const sy = yOf(currentState.e);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = cGreen;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, pad.t + ph); ctx.lineTo(sx, sy);
+      ctx.lineTo(pad.l, sy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Swept point
+      if (Number.isFinite(tSw) && Number.isFinite(eSw)) {
+        const wx = xOf(tSw);
+        const wy = pad.t + ph - (eSw / yMax) * ph;
+        if (wy >= pad.t - 4 && wy <= pad.t + ph + 4) {
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = cOrange;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(wx, pad.t + ph); ctx.lineTo(wx, wy);
+          ctx.lineTo(pad.l, wy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = cOrange;
+          ctx.beginPath(); ctx.arc(wx, wy, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = cGreen;
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = cPill;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Pill label for solved point
+      const labelTxt = `Solved: (${fmtNum(currentState.tYears, 2)} yr, ${fmtTrim(currentState.e, 2)} py)`;
+      ctx.font = `600 11.5px ${FONT}`;
+      const tw = ctx.measureText(labelTxt).width + 16;
+      const px = Math.min(pad.l + pw - tw - 6, Math.max(pad.l + 6, sx + 10));
+      const py = Math.max(pad.t + 6, Math.min(pad.t + ph - 28, sy - 26));
+      ctx.fillStyle = cPill;
+      ctx.strokeStyle = cGreen;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(px, py, tw, 22, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = cText;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelTxt, px + 8, py + 11);
+    }
+
+    function init() {
+      rich($('main-formula'), `$t = \\sqrt[4]{\\dfrac{LOC^3 \\times B}{P^3 \\times E}}$`);
+      rich($('lbl-loc'), `Software size ($LOC$)`);
+      rich($('lbl-b'), `Special skills factor ($B$)`);
+      rich($('lbl-p'), `Productivity parameter ($P$)`);
+      rich($('lbl-e'), `Effort ($E$, person-years)`);
+      rich($('curve-formula'), `$E(t) = \\dfrac{(LOC/P)^3 \\cdot B}{t^4}$`);
+      rich($('sweep-lbl'), `Explore duration $t$:`);
+      recalc(true);
+    }
+
+    window.addEventListener('resize', () => onSweep());
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => onSweep());
+    }
+    init();
+  </script>
+</body>
+
+</html>

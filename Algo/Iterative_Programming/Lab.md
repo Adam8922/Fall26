@@ -139,7 +139,9 @@ Each merge reduces the objective by $1$.
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-LAB1_coin-flips.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -260,7 +262,9 @@ The backward residual edge is not a new physical edge. It lets the algorithm can
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-05_augmenting-path.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");
@@ -378,7 +382,9 @@ A member with at least two enemies in the same chamber has at most one enemy out
 
 ```dataviewjs
 const p = "Assets/Simulators/SIM-LAB3_parliament.html";
-const html = await app.vault.adapter.read(p);
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
 const f = dv.container.createEl("iframe");
 f.scrolling = "no";
 f.setAttribute("allowtransparency", "true");

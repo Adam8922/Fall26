@@ -6,311 +6,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SIM-03 — LP Outcomes Lab</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="simulators.css">
   <style>
-    :root {
-      --inner: transparent;
-      --chip: #e9ebef;
-      --chip-h: #dfe2e7;
-      --line: #d8dbe2;
-      --text: #24262b;
-      --muted: #656b76;
-      --accent: #d4d8df;
-      --green: #32833f;
-      --blue: #3677b7;
-      --red: #c3424f;
-      --orange: #a85c13;
-      --green-bg: rgba(50, 131, 63, .12);
-      --blue-bg: rgba(54, 119, 183, .12);
-      --red-bg: rgba(195, 66, 79, .12);
-      --orange-bg: rgba(168, 92, 19, .12);
-      --plot-grid: #e3e5e9;
-      --plot-tick: #666b75;
-      --plot-axis: #727782;
-      --plot-axis-label: #545a64;
-      --plot-pill-bg: rgba(255, 255, 255, .94);
-      --plot-purple: #8e63bd;
-      --plot-cyan: #169aa8;
-      --plot-orange: #a85c13;
-      --plot-feasible: rgba(54, 119, 183, .16);
-      --plot-unbounded: rgba(168, 92, 19, .18);
-      --r: 16px;
-    }
-
-    @media(prefers-color-scheme:dark) {
-      :root {
-        --inner: transparent;
-        --chip: #161616;
-        --chip-h: #242424;
-        --line: #222222;
-        --text: #ececee;
-        --muted: #9a9aa2;
-        --accent: #d4d4d8;
-        --green: #9fd19a;
-        --blue: #8fb8e8;
-        --red: #e68a92;
-        --orange: #e5b078;
-        --green-bg: #9fd19a14;
-        --blue-bg: #8fb8e814;
-        --red-bg: #e68a9214;
-        --orange-bg: #e5b07814;
-        --plot-grid: #36373b;
-        --plot-tick: #808088;
-        --plot-axis: #8a8a92;
-        --plot-axis-label: #a0a0a8;
-        --plot-pill-bg: rgba(30, 30, 30, .92);
-        --plot-purple: #b99ae0;
-        --plot-cyan: #7ccdd6;
-        --plot-orange: #e5b078;
-        --plot-feasible: rgba(143, 184, 232, .2);
-        --plot-unbounded: rgba(229, 176, 120, .22);
-      }
-    }
-
-    .m {
-      font-family: "STIX Two Text", "Latin Modern Roman", "Cambria Math", Cambria, "Noto Serif", "Times New Roman", serif;
-      font-size: 1.12em;
-      white-space: nowrap
-    }
-
-    .m i {
-      font-style: italic;
-      padding-right: .04em
-    }
-
-    .m .op {
-      margin: 0 .24em
-    }
-
-    .m .cm {
-      margin-right: .22em
-    }
-
-    .m .sp {
-      display: inline-block;
-      width: .5em
-    }
-
-    .katex-mathml {
-      display: none !important
-    }
-
-    .katex {
-      white-space: nowrap;
-      text-indent: 0;
-      font-size: 1.05em
-    }
-
-    .formula {
-      white-space: nowrap
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent
-    }
-
-    html,
-    body {
-      background: transparent !important
-    }
-
-    body {
-      margin: 0;
-      padding: 10px;
-      color: var(--text);
-      font: 15px/1.5 Inter, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif
-    }
-
     .wrap {
-      max-width: 760px;
-      margin: 0 auto;
-      background: transparent;
-      border: none;
       border-radius: 22px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px
     }
 
-    .chips {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch
-    }
-
-    .chips::-webkit-scrollbar {
-      display: none
-    }
-
-    button {
-      font: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--muted);
-      background: var(--chip);
-      border: 1px solid transparent;
-      border-radius: 999px;
-      padding: 9px 16px;
-      min-height: 40px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex: 0 0 auto;
-      transition: background .15s, color .15s
-    }
-
-    button:hover {
-      background: var(--chip-h);
-      color: var(--text)
-    }
-
-    button.active {
-      background: var(--accent);
-      color: #18181a;
-      font-weight: 600
-    }
-
-    .panel {
-      background: var(--inner);
+    .panel,
+    .canvasbox {
       border: none;
-      border-radius: var(--r);
-      padding: 12px 14px
     }
 
     .formula {
       font-size: 16px;
-      color: var(--text);
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 2px 0
     }
 
     .badge {
-      display: inline-block;
       margin-top: 10px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 13px;
-      line-height: 1.4;
-      border: none
-    }
-
-    .badge.finite {
-      color: var(--green);
-      background: var(--green-bg)
-    }
-
-    .badge.multi {
-      color: var(--blue);
-      background: var(--blue-bg)
-    }
-
-    .badge.unb {
-      color: var(--orange);
-      background: var(--orange-bg)
-    }
-
-    .badge.inf {
-      color: var(--red);
-      background: var(--red-bg)
-    }
-
-    .canvasbox {
-      background: var(--inner);
-      border: none;
-      border-radius: var(--r);
-      overflow: hidden
-    }
-
-    canvas {
-      display: block;
-      width: 100%
     }
 
     .sweep {
-      display: flex;
-      align-items: center;
       gap: 14px;
-      padding: 10px 20px
+      padding: 10px 20px;
     }
 
     .sweep .lbl {
-      color: var(--muted);
       font-size: 14px;
-      white-space: nowrap
     }
 
     .sweep .val {
       min-width: 46px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      font-weight: 600
     }
 
-    input[type=range] {
-      flex: 1;
-      height: 32px;
-      background: transparent;
-      -webkit-appearance: none;
-      appearance: none
-    }
-
-    input[type=range] {
-      --p: 100%
-    }
-
-    input[type=range]::-webkit-slider-runnable-track {
-      height: 8px;
-      border-radius: 99px;
-      background: linear-gradient(to right, var(--green) var(--p), var(--chip-h) var(--p))
-    }
-
-    input[type=range]::-moz-range-track {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--chip-h)
-    }
-
-    input[type=range]::-moz-range-progress {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--green)
-    }
-
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 24px;
-      height: 24px;
-      margin-top: -8px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: none
-    }
-
-    input[type=range]::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: none
+    .sweep input[type=range] {
+      --p: 100%;
     }
 
     @media(max-width:480px) {
-      body {
-        padding: 6px
-      }
-
-      .wrap {
-        padding: 10px;
-        border-radius: 18px
-      }
-
       .formula {
-        font-size: 15px
+        font-size: 15px;
+      }
+
+      .sweep {
+        padding: 8px 14px;
+        gap: 10px;
       }
     }
   </style>

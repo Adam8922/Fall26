@@ -4,28 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab 5 Q1 - Coin Flip Interval Merger</title>
+<link rel="stylesheet" href="simulators.css">
 <style>
-:root{
-  --chip:#e9ebef;--chip-h:#dfe2e7;--line:#d8dbe2;--text:#24262b;--muted:#656b76;
-  --gold:#a85c13;--green:#32833f;--blue:#3677b7;--red:#c3424f;
-  --gold-bg:rgba(168,92,19,.12);--gold-soft:rgba(168,92,19,.25);
-  --green-bg:rgba(50,131,63,.12);--blue-bg:rgba(54,119,183,.12);--red-bg:rgba(195,66,79,.16);
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --chip:#161616;--chip-h:#242424;--line:#222222;--text:#ececee;--muted:#9a9aa2;
-    --gold:#e5b078;--green:#9fd19a;--blue:#8fb8e8;--red:#e68a92;
-    --gold-bg:#e5b07818;--gold-soft:rgba(229,176,120,.25);
-    --green-bg:#9fd19a18;--blue-bg:#8fb8e818;--red-bg:#e68a9218;
-  }
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{background:transparent!important}
-body{margin:0;padding:10px;color:var(--text);font:15px/1.5 Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:14px;background:transparent}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-button{font:inherit;font-size:14px;font-weight:500;color:var(--muted);background:var(--chip);border:1px solid transparent;border-radius:999px;padding:9px 16px;min-height:40px;cursor:pointer;white-space:nowrap}
-button:hover{background:var(--chip-h);color:var(--text)}
+.wrap{max-width:900px;display:block}
+.bar{margin-bottom:12px}
 .stats{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;color:var(--muted);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
 .main{padding:0}
 .coins{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:20px 0 28px}
@@ -39,7 +21,7 @@ button:hover{background:var(--chip-h);color:var(--text)}
 .interval.new{border-color:var(--green);background:var(--green-bg)}
 .interval.final{border-color:var(--gold);background:var(--gold-bg);color:var(--gold)}
 #msg{color:var(--gold);min-height:24px}
-@media(max-width:700px){body{padding:6px}.wrap{padding:10px}.coins{justify-content:flex-start;gap:10px}}
+@media(max-width:700px){.coins{justify-content:flex-start;gap:10px}}
 </style>
 </head>
 <body>
