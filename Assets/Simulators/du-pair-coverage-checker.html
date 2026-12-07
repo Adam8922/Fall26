@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DU-Pair Coverage Checker</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 1000px; }
+  .intro, .help, .muted { color: var(--muted); }
+  .intro { margin: 0; }
+  .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .field label { font-size: 13px; font-weight: 700; }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 100px;
+    resize: vertical;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+    color: var(--text);
+    background: var(--inner);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .field .help { margin: 0; font-size: 12px; line-height: 1.4; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .error { color: var(--red); }
+  .result-block { display: grid; gap: 10px; }
+  .verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .verdict { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .verdict h3 { margin: 0 0 4px; font-size: 14px; }
+  .verdict p { margin: 0; font-size: 13px; }
+  .verdict.pass { background: var(--green-bg); }
+  .verdict.fail { background: var(--red-bg); }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--table-line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--table-head); font-weight: 700; }
+  code.path { white-space: nowrap; font-size: 12px; }
+  .matrix th:not(:first-child), .matrix td:not(:first-child) { text-align: center; white-space: nowrap; }
+  .covered { color: var(--green); font-weight: 700; }
+  .uncovered { color: var(--red); font-weight: 700; }
+  .status-line { margin: 0; }
+  @media (max-width: 650px) {
+    .editor-grid, .verdicts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap wrap-wide">
+  <p class="intro">Enter a loop-free CFG, variable definitions and uses, and the paths executed by your tests. Paths are listed as node IDs in execution order.</p>
+
+  <section class="panel">
+    <div class="editor-grid">
+      <div class="field">
+        <label for="nodes">Nodes — definitions ; uses</label>
+        <textarea id="nodes" spellcheck="false" aria-describedby="nodes-help">1: A,B ; -
+2: - ; B
+3: A ; A
+4: - ; A
+5: B ; A,B
+6: - ; A,B</textarea>
+        <p class="help" id="nodes-help">One node per line: <code>node: defs ; uses</code>. Separate variables with commas; use <code>-</code> for none.</p>
+      </div>
+      <div class="field">
+        <label for="edges">Directed edges</label>
+        <textarea id="edges" spellcheck="false">1&gt;2, 2&gt;3, 2&gt;4, 3&gt;4, 4&gt;5, 4&gt;6, 5&gt;6</textarea>
+        <p class="help">Comma-separated edges such as <code>1&gt;2, 2&gt;3</code>.</p>
+      </div>
+      <div class="field">
+        <label for="tests">Test paths</label>
+        <textarea id="tests" spellcheck="false">t1: 1,2,3,4,5,6
+t2: 1,2,4,5,6
+t3: 1,2,3,4,6
+t4: 1,2,4,6</textarea>
+        <p class="help">One path per line, optionally named: <code>t1: 1,2,3</code>. Every consecutive node pair must be an edge.</p>
+      </div>
+      <div class="field">
+        <label for="preset">Example</label>
+        <select id="preset" aria-label="Example CFG">
+          <option value="ab">Running A and B program (section 7)</option>
+        </select>
+        <p class="help">Load the note’s running example, then edit any input above or analyze it as-is.</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="analyze" class="btn-blue" type="button">Analyze coverage</button>
+      <button id="load-example" type="button">Load example</button>
+    </div>
+  </section>
+
+  <section id="results" class="result-block" aria-live="polite"></section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const example = {
+    nodes: `1: A,B ; -
+2: - ; B
+3: A ; A
+4: - ; A
+5: B ; A,B
+6: - ; A,B`,
+    edges: "1>2, 2>3, 2>4, 3>4, 4>5, 4>6, 5>6",
+    tests: `t1: 1,2,3,4,5,6
+t2: 1,2,4,5,6
+t3: 1,2,3,4,6
+t4: 1,2,4,6`
+  };
+  const MAX_DU_PATHS = 10000;
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function parseNodes(source) {
+    const nodes = new Map();
+    for (const [index, raw] of source.split(/\r?\n/).entries()) {
+      const line = raw.trim();
+      if (!line) continue;
+      const match = line.match(/^([A-Za-z0-9_-]+)\s*:\s*([^;]*);([^;]*)$/);
+      if (!match) throw new Error(`Node line ${index + 1}: expected "node: defs ; uses".`);
+      const [, id, defsText, usesText] = match;
+      if (nodes.has(id)) throw new Error(`Node "${id}" is listed more than once.`);
+      const parseVariables = (text, kind) => {
+        const value = text.trim();
+        if (!value || value === "-") return new Set();
+        const vars = value.split(",").map(token => token.trim());
+        if (vars.some(name => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))) {
+          throw new Error(`Node "${id}": ${kind} must be comma-separated variable names or "-".`);
+        }
+        return new Set(vars);
+      };
+      nodes.set(id, {
+        id,
+        defs: parseVariables(defsText, "definitions"),
+        uses: parseVariables(usesText, "uses")
+      });
+    }
+    if (!nodes.size) throw new Error("Enter at least one node.");
+    return nodes;
+  }
+
+  function parseEdges(source, nodes) {
+    const edges = new Map([...nodes.keys()].map(id => [id, []]));
+    const value = source.trim();
+    if (!value) return edges;
+    for (const edge of value.split(",")) {
+      const match = edge.trim().match(/^([A-Za-z0-9_-]+)\s*>\s*([A-Za-z0-9_-]+)$/);
+      if (!match) throw new Error(`Invalid edge "${edge.trim()}". Use the form "from>to".`);
+      const [, from, to] = match;
+      if (!nodes.has(from) || !nodes.has(to)) throw new Error(`Edge "${from}>${to}" refers to an unknown node.`);
+      if (!edges.get(from).includes(to)) edges.get(from).push(to);
+    }
+    return edges;
+  }
+
+  function parseTests(source, nodes, edges) {
+    const tests = [];
+    for (const [index, raw] of source.split(/\r?\n/).entries()) {
+      const line = raw.trim();
+      if (!line) continue;
+      const match = line.match(/^(?:([^:]+):\s*)?(.+)$/);
+      const name = match[1]?.trim() || `Test ${tests.length + 1}`;
+      const path = match[2].split(",").map(id => id.trim());
+      if (path.some(id => !nodes.has(id))) throw new Error(`${name}: path contains an unknown node.`);
+      if (path.length < 1) throw new Error(`${name}: enter at least one node.`);
+      for (let i = 1; i < path.length; i++) {
+        if (!edges.get(path[i - 1]).includes(path[i])) {
+          throw new Error(`${name}: ${path[i - 1]}>${path[i]} is not a defined edge (line ${index + 1}).`);
+        }
+      }
+      tests.push({ name, path });
+    }
+    return tests;
+  }
+
+  function assertAcyclic(nodes, edges) {
+    const state = new Map();
+    function visit(id) {
+      if (state.get(id) === 1) throw new Error("This checker supports loop-free CFGs only; remove cycles before analyzing.");
+      if (state.get(id) === 2) return;
+      state.set(id, 1);
+      for (const next of edges.get(id)) visit(next);
+      state.set(id, 2);
+    }
+    for (const id of nodes.keys()) visit(id);
+  }
+
+  function findDuPaths(variable, definition, useNode, nodes, edges, pathLimit) {
+    const found = [];
+    function visit(path) {
+      if (found.length > pathLimit) return;
+      const current = path[path.length - 1];
+      if (current !== definition && nodes.get(current).uses.has(variable)) {
+        if (current === useNode) found.push(path.slice());
+      }
+      if (current !== definition && nodes.get(current).defs.has(variable)) return;
+      for (const next of edges.get(current)) {
+        if (!path.includes(next)) visit([...path, next]);
+        if (found.length > pathLimit) return;
+      }
+    }
+    visit([definition]);
+    return found;
+  }
+
+  function pathKey(path) {
+    return path.join("\u0000");
+  }
+
+  function isCovered(path, tests) {
+    return tests.some(test => {
+      for (let start = 0; start <= test.path.length - path.length; start++) {
+        if (path.every((node, offset) => test.path[start + offset] === node)) return true;
+      }
+      return false;
+    });
+  }
+
+  function analyze() {
+    const results = $("results");
+    results.innerHTML = "";
+    try {
+      const nodes = parseNodes($("nodes").value);
+      const edges = parseEdges($("edges").value, nodes);
+      assertAcyclic(nodes, edges);
+      const tests = parseTests($("tests").value, nodes, edges);
+      const variables = new Set();
+      const definitions = [];
+      for (const node of nodes.values()) {
+        for (const variable of node.defs) {
+          variables.add(variable);
+          definitions.push({ variable, node: node.id });
+        }
+        for (const variable of node.uses) variables.add(variable);
+      }
+
+      const pairs = [];
+      for (const variable of variables) {
+        for (const definition of definitions.filter(item => item.variable === variable)) {
+          for (const useNode of nodes.values()) {
+            if (useNode.id === definition.node || !useNode.uses.has(variable)) continue;
+            const paths = findDuPaths(variable, definition.node, useNode.id, nodes, edges, MAX_DU_PATHS);
+            if (paths.length > MAX_DU_PATHS) {
+              throw new Error(`More than ${MAX_DU_PATHS.toLocaleString()} DU paths were found. Simplify the CFG before analyzing it.`);
+            }
+            if (paths.length) pairs.push({ variable, definition: definition.node, use: useNode.id, paths });
+          }
+        }
+      }
+
+      const defResults = definitions.map(definition => {
+        const related = pairs.filter(pair => pair.variable === definition.variable && pair.definition === definition.node);
+        const reached = related.some(pair => pair.paths.some(path => isCovered(path, tests)));
+        return { ...definition, reached, hasUse: related.length > 0 };
+      });
+      const allDefs = defResults.length > 0 && defResults.every(item => item.reached);
+      const allUses = pairs.length > 0 && pairs.every(pair => pair.paths.some(path => isCovered(path, tests)));
+      const allDuPaths = pairs.length > 0 && pairs.every(pair => pair.paths.every(path => isCovered(path, tests)));
+      const totalPaths = pairs.reduce((count, pair) => count + pair.paths.length, 0);
+      const coveredPaths = pairs.reduce((count, pair) => count + pair.paths.filter(path => isCovered(path, tests)).length, 0);
+      const uncoveredUses = [];
+      for (const node of nodes.values()) {
+        for (const variable of node.uses) {
+          if (!pairs.some(pair => pair.variable === variable && pair.use === node.id)) {
+            uncoveredUses.push({ variable, node: node.id });
+          }
+        }
+      }
+      renderResults({ definitions: defResults, pairs, allDefs, allUses, allDuPaths, totalPaths, coveredPaths, uncoveredUses, tests });
+    } catch (error) {
+      results.innerHTML = `<p class="panel error" role="alert">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  function renderResults(data) {
+    const results = $("results");
+    const verdict = (name, passed, detail) =>
+      `<article class="verdict ${passed ? "pass" : "fail"}"><h3>${name}</h3><p>${passed ? "Satisfied" : "Not satisfied"}${detail ? ` — ${detail}` : ""}</p></article>`;
+    const definitionRows = data.definitions.map(item =>
+      `<tr><td>${escapeHtml(item.variable)}</td><td>${escapeHtml(item.node)}</td><td class="${item.reached ? "covered" : "uncovered"}">${item.reached ? "Reached a use" : item.hasUse ? "No test reaches a use" : "No reachable use"}</td></tr>`
+    ).join("");
+    const pairRows = data.pairs.map(pair => {
+      const pathRows = pair.paths.map(path => {
+        const covered = isCovered(path, data.tests);
+        const testNames = data.tests.filter(test => {
+          for (let start = 0; start <= test.path.length - path.length; start++) {
+            if (path.every((node, offset) => test.path[start + offset] === node)) return true;
+          }
+          return false;
+        }).map(test => test.name);
+        return `<div><code class="path">${escapeHtml(path.join(" → "))}</code> <span class="${covered ? "covered" : "uncovered"}">${covered ? `covered${testNames.length ? ` (${escapeHtml(testNames.join(", "))})` : ""}` : "not covered"}</span></div>`;
+      }).join("");
+      return `<tr><td>${escapeHtml(pair.variable)}</td><td>${escapeHtml(pair.definition)} → ${escapeHtml(pair.use)}</td><td>${pathRows}</td></tr>`;
+    }).join("");
+    const matrixRows = data.pairs.flatMap(pair => pair.paths.map(path => {
+      const cells = data.tests.map(test => {
+        const covered = test.path.some((_, start) =>
+          start <= test.path.length - path.length &&
+          path.every((node, offset) => test.path[start + offset] === node)
+        );
+        return `<td class="${covered ? "covered" : "uncovered"}">${covered ? "Yes" : "—"}</td>`;
+      }).join("");
+      return `<tr><td>${escapeHtml(pair.variable)} (${escapeHtml(pair.definition)},${escapeHtml(pair.use)})</td><td><code class="path">${escapeHtml(path.join(" → "))}</code></td>${cells}</tr>`;
+    })).join("");
+    const missingUses = data.uncoveredUses.length
+      ? `<p class="status-line error"><strong>Uses with no reaching definition:</strong> ${data.uncoveredUses.map(item => `${escapeHtml(item.variable)} at node ${escapeHtml(item.node)}`).join("; ")}</p>`
+      : `<p class="status-line covered">Every listed use has at least one reaching definition.</p>`;
+    const pairTable = data.pairs.length
+      ? `<div class="table-scroll"><table><thead><tr><th>Variable</th><th>DU pair (def → use)</th><th>Def-clear paths and coverage</th></tr></thead><tbody>${pairRows}</tbody></table></div>`
+      : `<p class="muted">No DU pairs were found in this CFG.</p>`;
+    results.innerHTML = `
+      <section class="verdicts" aria-label="Coverage results">
+        ${verdict("All-Defs", data.allDefs, `${data.definitions.filter(item => item.reached).length}/${data.definitions.length} definitions reach a use`)}
+        ${verdict("All-Uses", data.allUses, `${data.pairs.filter(pair => pair.paths.some(path => isCovered(path, data.tests))).length}/${data.pairs.length} DU pairs covered`)}
+        ${verdict("All-DU-Paths", data.allDuPaths, `${data.coveredPaths}/${data.totalPaths} def-clear paths covered`)}
+      </section>
+      <section class="panel result-block">
+        <h2>Definitions</h2>
+        <div class="table-scroll"><table><thead><tr><th>Variable</th><th>Definition node</th><th>Status</th></tr></thead><tbody>${definitionRows || '<tr><td colspan="3">No definitions listed.</td></tr>'}</tbody></table></div>
+      </section>
+      <section class="panel result-block">
+        <h2>DU pairs</h2>
+        ${pairTable}
+        ${missingUses}
+      </section>`;
+    if (data.pairs.length) {
+      results.insertAdjacentHTML("beforeend", `
+        <section class="panel result-block">
+          <h2>Coverage matrix</h2>
+          <p class="muted">Each row is one def-clear path. A path is covered when it occurs as a consecutive stretch in that test.</p>
+          <div class="table-scroll"><table class="matrix"><thead><tr><th>DU pair</th><th>DU path</th>${data.tests.map(test => `<th>${escapeHtml(test.name)}</th>`).join("")}</tr></thead><tbody>${matrixRows}</tbody></table></div>
+        </section>`);
+    }
+  }
+
+  $("analyze").addEventListener("click", analyze);
+  $("load-example").addEventListener("click", () => {
+    $("nodes").value = example.nodes;
+    $("edges").value = example.edges;
+    $("tests").value = example.tests;
+    analyze();
+  });
+  analyze();
+})();
+</script>
+</body>
+</html>
