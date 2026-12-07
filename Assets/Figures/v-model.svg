@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="860" height="440" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-both" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Title & Header -->
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">The V-Model (Verification and Validation)</text>
+  <text x="836" y="32" text-anchor="end" font-size="12" fill="#64748b">Development stages paired with test levels</text>
+  <line x1="24" y1="44" x2="836" y2="44" stroke="#e2e8f0"/>
+
+  <!-- Outer Phase Arrows & Labels -->
+  <line x1="48" y1="134" x2="212" y2="342" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="114" y="248" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8" transform="rotate(51.7 114 248)">Verification phase</text>
+
+  <line x1="648" y1="342" x2="812" y2="134" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="746" y="248" text-anchor="middle" font-size="12.5" font-weight="700" fill="#15803d" transform="rotate(-51.7 746 248)">Validation phase</text>
+
+  <!-- Horizontal Double-Headed Arrows -->
+  <line x1="250" y1="100" x2="610" y2="100" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5,4" marker-start="url(#arrow-both)" marker-end="url(#arrow-both)"/>
+  <line x1="304" y1="168" x2="556" y2="168" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5,4" marker-start="url(#arrow-both)" marker-end="url(#arrow-both)"/>
+  <line x1="358" y1="236" x2="502" y2="236" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5,4" marker-start="url(#arrow-both)" marker-end="url(#arrow-both)"/>
+  <line x1="411" y1="304" x2="449" y2="304" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4,3" marker-start="url(#arrow-both)" marker-end="url(#arrow-both)"/>
+
+  <!-- Descending Arrows (Verification Arm) -->
+  <line x1="157" y1="122" x2="193" y2="144" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <line x1="211" y1="190" x2="247" y2="212" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <line x1="265" y1="258" x2="301" y2="280" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <line x1="319" y1="326" x2="378" y2="354" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Ascending Arrows (Validation Arm) -->
+  <line x1="482" y1="356" x2="539" y2="328" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <line x1="557" y1="282" x2="593" y2="260" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <line x1="611" y1="214" x2="647" y2="192" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <line x1="665" y1="146" x2="701" y2="124" stroke="#16a34a" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+
+  <!-- Left Arm Boxes: Verification -->
+  <rect x="69" y="78" width="176" height="44" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="157" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Requirement Gathering</text>
+
+  <rect x="123" y="146" width="176" height="44" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="211" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">System Analysis</text>
+
+  <rect x="177" y="214" width="176" height="44" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="265" y="241" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Software Design</text>
+
+  <rect x="231" y="282" width="176" height="44" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="319" y="309" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Module Design</text>
+
+  <!-- Base Box: Coding -->
+  <rect x="342" y="356" width="176" height="46" rx="7" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="430" y="378" text-anchor="middle" font-size="13.5" font-weight="700" fill="#581c87">Coding</text>
+  <text x="430" y="394" text-anchor="middle" font-size="10.5" fill="#6b21a8">Implementation</text>
+
+  <!-- Right Arm Boxes: Validation -->
+  <rect x="453" y="282" width="176" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="541" y="309" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">Unit Testing</text>
+
+  <rect x="507" y="214" width="176" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="595" y="241" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">Integration Testing</text>
+
+  <rect x="561" y="146" width="176" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="649" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">System Testing</text>
+
+  <rect x="615" y="78" width="176" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="703" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">Acceptance Testing</text>
+</svg>

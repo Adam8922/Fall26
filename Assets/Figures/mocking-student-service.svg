@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 385" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="820" height="385" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <defs>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Title & Header -->
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Unit Test Isolation with a Mock Object</text>
+  <text x="796" y="32" text-anchor="end" font-size="12" fill="#64748b">StudentService + Mock StudentRepository</text>
+  <line x1="24" y1="44" x2="796" y2="44" stroke="#e2e8f0"/>
+
+  <!-- Role Pills -->
+  <rect x="26" y="62" width="124" height="22" rx="11" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="88" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">UNIT UNDER TEST</text>
+
+  <rect x="338" y="62" width="166" height="22" rx="11" fill="#dcfce7" stroke="#86efac"/>
+  <text x="421" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">MOCK (USED IN TEST)</text>
+
+  <rect x="618" y="62" width="134" height="22" rx="11" fill="#fee2e2" stroke="#fca5a5"/>
+  <text x="685" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">REAL DEPENDENCY</text>
+
+  <!-- 1. StudentService Class Box -->
+  <rect x="26" y="92" width="250" height="146" rx="7" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <path d="M 26 99 a 7 7 0 0 1 7 -7 h 236 a 7 7 0 0 1 7 7 v 31 h -250 z" fill="#dbeafe"/>
+  <line x1="26" y1="130" x2="276" y2="130" stroke="#2563eb" stroke-width="1.5"/>
+  <line x1="26" y1="184" x2="276" y2="184" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="151" y="117" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">StudentService</text>
+
+  <text x="38" y="150" font-size="10.5" font-weight="600" fill="#64748b">Field</text>
+  <text x="38" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#0f172a">repository: StudentRepository</text>
+
+  <text x="38" y="203" font-size="10.5" font-weight="600" fill="#64748b">Method</text>
+  <text x="38" y="223" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#0f172a">getStudentGrade(id): String</text>
+
+  <!-- Arrow: StudentService -> Mock StudentRepository -->
+  <line x1="276" y1="165" x2="335" y2="165" stroke="#16a34a" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <text x="307" y="155" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">calls</text>
+
+  <!-- 2. Mock StudentRepository Class Box -->
+  <rect x="338" y="92" width="234" height="146" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+  <path d="M 338 99 a 7 7 0 0 1 7 -7 h 220 a 7 7 0 0 1 7 7 v 38 h -234 z" fill="#dcfce7"/>
+  <line x1="338" y1="137" x2="572" y2="137" stroke="#16a34a" stroke-width="1.5"/>
+  <line x1="338" y1="180" x2="572" y2="180" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="455" y="109" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803d">«mock»</text>
+  <text x="455" y="126" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">Mock StudentRepository</text>
+
+  <text x="455" y="163" text-anchor="middle" font-size="11.5" font-style="italic" fill="#475569">No database connection</text>
+
+  <text x="352" y="200" font-size="10.5" font-weight="600" fill="#64748b">Method</text>
+  <text x="352" y="221" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#0f172a">getGrade(id): String</text>
+
+  <!-- 3. Real Repository Class Box (Crossed Out) -->
+  <rect x="618" y="92" width="176" height="146" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+  <path d="M 618 99 a 7 7 0 0 1 7 -7 h 162 a 7 7 0 0 1 7 7 v 31 h -176 z" fill="#f1f5f9"/>
+  <line x1="618" y1="130" x2="794" y2="130" stroke="#cbd5e1" stroke-width="1.5"/>
+  <line x1="618" y1="184" x2="794" y2="184" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="706" y="117" text-anchor="middle" font-size="13.5" font-weight="700" fill="#64748b">Real Repository</text>
+  <text x="706" y="161" text-anchor="middle" font-size="12" fill="#64748b">Database access</text>
+  <text x="706" y="214" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#94a3b8">getGrade(id): String</text>
+
+  <!-- Red X across Real Repository -->
+  <line x1="628" y1="100" x2="784" y2="230" stroke="#dc2626" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <line x1="784" y1="100" x2="628" y2="230" stroke="#dc2626" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Bottom Annotations -->
+  <!-- StudentService test callout -->
+  <line x1="151" y1="238" x2="151" y2="264" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <rect x="26" y="264" width="250" height="84" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="40" y="286" font-size="12" font-weight="700" fill="#1e3a8a">Test execution</text>
+  <text x="40" y="307" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#0f172a">service.getStudentGrade(1001)</text>
+  <text x="40" y="329" font-size="11.5" fill="#1d4ed8">Asserts result equals "A" in isolation</text>
+
+  <!-- Mock configured response callout -->
+  <line x1="455" y1="238" x2="455" y2="264" stroke="#86efac" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <rect x="308" y="264" width="290" height="84" rx="7" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="322" y="286" font-size="12" font-weight="700" fill="#14532d">Configured response</text>
+  <text x="322" y="307" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#0f172a">getGrade(1001) → returns "A"</text>
+  <text x="322" y="329" font-size="11.5" fill="#15803d">Predefined answer · No database call</text>
+
+  <!-- Real repository excluded callout -->
+  <line x1="706" y1="238" x2="706" y2="264" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <rect x="618" y="264" width="176" height="84" rx="7" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="706" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">Not used in this</text>
+  <text x="706" y="307" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">unit test</text>
+  <text x="706" y="330" text-anchor="middle" font-size="11" fill="#7f1d1d">Used in integration tests</text>
+</svg>
