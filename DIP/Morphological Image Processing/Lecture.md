@@ -22,6 +22,31 @@ tags:
 
 # Morphological Image Processing
 
+> [!abstract] ملخص سريع للمحاضرة
+> <div class="rtl-summary" dir="rtl" style="direction:rtl;text-align:right;unicode-bidi:plaintext">
+>
+> <p dir="rtl" style="direction:rtl;text-align:right">الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Morphological Image Processing</span> ببساطة هي شوية عمليات بنتعامل بيها مع شكل وهيئة الأجسام في الصور الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Binary</span> (أبيض وأسود / صفر وواحد)، مش مع درجات الإضاءة ولا الألوان. وده باستخدام ماسك صغير بنمشيه على الصورة اسمه <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Structuring Element (SE)</span>. كل فكرة المحاضرة مبنية على عمليه التنميط.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Dilation</b> — التمدد <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ⊕ B</span>: بيكبّر الأبيض (<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Foreground</span>)، ويلحم الخطوط المقطوعة ويسد الفجوات والخروم الصغيرة.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Erosion</b> — التآكل <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ⊖ B</span>: بيصغر الأبيض، ويمسح الضوضاء والنقط البيضاء الصغيرة، ويقلل الزوائد والكباري الرفيعة.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Opening</b> — الفتح <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ∘ B = (A ⊖ B) ⊕ B</span>: إيروسن بعده ديلاتشِن، وبيستخدم لإزالة النقط والزوائد الصغيرة مع إنه يحافظ قدر الإمكان على شكل الأجسام.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Closing</b> — الغلق <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A • B = (A ⊕ B) ⊖ B</span>: ديلاتشِن بعده إيروسن، وبيستخدم لملء الشروخ والخروم والنقط السودة داخل الأجسام.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Hit-or-Miss</b> — المطابقة <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">(A ⊖ B₁) ∩ (Aᶜ ⊖ B₂)</span>: بيدور على شكل محدد بالظبط، بنفس التكوين والخلفية المحيطة به.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin-top:0.7em"><b>الخوارزميات الأساسية:</b></p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Boundary Extraction</b> — استخراج الحواف: طرح المتآكل من الصورة الأصلية، فتفضل الحواف فقط: <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">β(A) = A − (A ⊖ B)</span>.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Region Filling</b> — ملء التجويفات: نحط نقطة بداية <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Seed</span> جوه تجويف مقفول ونكرر التمدد داخل الخلفية لحد ما يتملأ التجويف.</p>
+>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Connected Components</b> — فصل الأجسام المتصلة: نحط نقطة داخل جسم ونكرر التمدد داخل <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Foreground</span> عشان نستخرج الجسم كامل ونعد الأجسام ونقيسها.</p>
+>
+> </div>
+
 ## Contents
 
 - [[#1. Foundations of Binary Morphology|1. Foundations of Binary Morphology]]
