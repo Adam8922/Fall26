@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="820" height="340" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Question 5: Inferring Structuring Elements &amp; Operations</text>
+  <text x="796" y="32" text-anchor="end" font-size="12" fill="#64748b">U-shaped set A (dashed) transformed into (a), (b), and (c); dots mark SE origins</text>
+  <line x1="24" y1="44" x2="796" y2="44" stroke="#e2e8f0"/>
+  <rect x="24" y="58" width="160" height="262" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="104" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Original Set A</text>
+  <rect x="40" y="96" width="128" height="136" rx="4" fill="#0f172a"/>
+  <polygon points="59.0,116.0 83.0,116.0 83.0,188.0 125.0,188.0 125.0,116.0 149.0,116.0 149.0,212.0 59.0,212.0" fill="#f8fafc"/>
+  <text x="104" y="254" text-anchor="middle" font-size="11" fill="#475569">Arm width = w</text>
+  <text x="104" y="270" text-anchor="middle" font-size="11" fill="#475569">Bottom height = w</text>
+  <rect x="196" y="58" width="196" height="262" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="294" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">(a) Erosion (corner SE)</text>
+  <rect x="212" y="96" width="128" height="136" rx="4" fill="#0f172a"/>
+  <polygon points="231.0,116.0 255.0,116.0 255.0,188.0 297.0,188.0 297.0,116.0 321.0,116.0 321.0,212.0 231.0,212.0" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <polygon points="245,130 255,130 255,202 311,202 311,130 321,130 321,212 245,212" fill="#f8fafc"/>
+  <rect x="352" y="196" width="22" height="22" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+  <circle cx="374" cy="218" r="3" fill="#dc2626"/>
+  <text x="294" y="254" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">A ⊖ Bₐ (square SE)</text>
+  <text x="294" y="270" text-anchor="middle" font-size="10.5" fill="#475569">Origin at bottom-right corner</text>
+  <rect x="404" y="58" width="196" height="262" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="502" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">(b) Erosion (tall SE)</text>
+  <rect x="420" y="96" width="128" height="136" rx="4" fill="#0f172a"/>
+  <polygon points="439.0,116.0 463.0,116.0 463.0,188.0 505.0,188.0 505.0,116.0 529.0,116.0 529.0,212.0 439.0,212.0" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <rect x="444" y="195" width="14" height="12" fill="#f8fafc"/>
+  <rect x="510" y="195" width="14" height="12" fill="#f8fafc"/>
+  <rect x="562" y="114" width="16" height="104" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+  <circle cx="570" cy="206" r="3" fill="#dc2626"/>
+  <text x="502" y="254" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">A ⊖ B_b (tall rect SE)</text>
+  <text x="502" y="270" text-anchor="middle" font-size="10.5" fill="#475569">Origin near bottom of rect</text>
+  <rect x="612" y="58" width="184" height="262" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="704" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">(c) Erode + Dilate</text>
+  <rect x="624" y="96" width="114" height="136" rx="4" fill="#0f172a"/>
+  <polygon points="636.0,116.0 660.0,116.0 660.0,188.0 702.0,188.0 702.0,116.0 726.0,116.0 726.0,212.0 636.0,212.0" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <rect x="641" y="124" width="14" height="80" rx="7" fill="#f8fafc"/>
+  <rect x="707" y="124" width="14" height="80" rx="7" fill="#f8fafc"/>
+  <rect x="748" y="138" width="24" height="24" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+  <circle cx="760" cy="150" r="2.8" fill="#dc2626"/>
+  <circle cx="760" cy="196" r="10" fill="#bbf7d0" stroke="#16a34a" stroke-width="1.5"/>
+  <circle cx="760" cy="196" r="2.8" fill="#dc2626"/>
+  <text x="704" y="254" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">(A ⊖ B_sq) ⊕ B_disk</text>
+  <text x="704" y="270" text-anchor="middle" font-size="10.5" fill="#475569">Center origins; disk rounds tips</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="290" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Question 7: Hit-or-Miss Transform on "UTK" with Template "T"</text>
+  <text x="736" y="32" text-anchor="end" font-size="12" fill="#64748b">1-pixel background border separates T from larger/overlapping shapes; origin inside T enables retrieval</text>
+  <line x1="24" y1="44" x2="736" y2="44" stroke="#e2e8f0"/>
+  <rect x="24" y="58" width="166" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="107.0" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">1. Image A ("UTK")</text>
+  <rect x="37" y="92" width="140" height="140" rx="4" fill="#0f172a" stroke="#334155"/>
+  <text x="107.0" y="174" text-anchor="middle" font-size="34" font-weight="800" letter-spacing="4" fill="#f8fafc">UTK</text>
+  <text x="107.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">Foreground letters</text>
+  <rect x="206" y="58" width="166" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="289.0" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">2. SE ("T" + border)</text>
+  <rect x="219" y="92" width="140" height="140" rx="4" fill="#0f172a" stroke="#334155"/>
+  <rect x="261" y="130" width="56" height="64" fill="none" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="3,2"/>
+  <text x="289.0" y="176" text-anchor="middle" font-size="40" font-weight="800" fill="#f8fafc">T</text>
+  <circle cx="289.0" cy="162" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1"/>
+  <text x="289.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">Blue = 1-px bg border B₂</text>
+  <rect x="388" y="58" width="166" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="471.0" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">3. Hit-or-Miss Output</text>
+  <rect x="401" y="92" width="140" height="140" rx="4" fill="#0f172a" stroke="#334155"/>
+  <text x="471.0" y="174" text-anchor="middle" font-size="34" font-weight="800" letter-spacing="4" fill="#1e293b">UTK</text>
+  <circle cx="471.0" cy="162" r="4.5" fill="#4ade80"/>
+  <text x="471.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">Single hit at T's origin</text>
+  <rect x="570" y="58" width="166" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="653.0" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">4. Retrieved "T" (CC)</text>
+  <rect x="583" y="92" width="140" height="140" rx="4" fill="#0f172a" stroke="#334155"/>
+  <text x="653.0" y="174" text-anchor="middle" font-size="34" font-weight="800" letter-spacing="4" fill="#1e293b">UTK</text>
+  <text x="653.0" y="174" text-anchor="middle" font-size="34" font-weight="800" letter-spacing="4" fill="#4ade80"> T </text>
+  <text x="653.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">CC from hit recovers T</text>
+</svg>

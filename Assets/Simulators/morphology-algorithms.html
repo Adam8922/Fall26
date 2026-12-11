@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morphological Algorithms &amp; Hit-or-Miss Stepper</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 920px; }
+  .section-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button.sm {
+    padding: 5px 11px;
+    min-height: 30px;
+    font-size: 12.5px;
+  }
+  .iter-layout {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .hm-layout {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .iter-layout { grid-template-columns: 1fr; }
+    .hm-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 500px) {
+    .hm-layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .grid-wrap {
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    margin: 0 auto;
+    user-select: none;
+    touch-action: none;
+  }
+  .px {
+    width: 21px;
+    height: 21px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    cursor: pointer;
+    position: relative;
+    display: grid;
+    place-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: transparent;
+    transition: background .08s, border-color .08s;
+  }
+  .px.hm { width: 17px; height: 17px; border-radius: 3px; }
+  .px.se { width: 26px; height: 26px; font-size: 11px; }
+  .px.wall {
+    background: var(--text);
+    border-color: var(--text);
+    opacity: 0.85;
+  }
+  .px.fg-a {
+    background: var(--blue-bg);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .px.fill-x {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .px.fill-new {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .px.seed {
+    box-shadow: 0 0 0 2px var(--red);
+    z-index: 2;
+  }
+  .px.seed::after {
+    content: "p";
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    text-shadow: 0 0 3px #000;
+  }
+  .px.hit-b1 {
+    background: var(--orange-bg);
+    border-color: var(--orange);
+    color: var(--orange);
+  }
+  .px.miss-b2 {
+    background: var(--red-bg);
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .px.dont-care {
+    background: var(--chip);
+    border-style: dashed;
+    color: var(--muted);
+  }
+  .px.hm-e1 {
+    background: var(--green-bg);
+    border-color: var(--green);
+  }
+  .px.hm-e2 {
+    background: rgba(142, 99, 189, .18);
+    border-color: var(--purple);
+  }
+  .px.hm-out {
+    background: var(--red);
+    border-color: var(--red);
+  }
+  .px.origin-dot::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 1.5px solid #fff;
+    bottom: 2px;
+    right: 2px;
+  }
+  .sub-note {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .explain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="ctrl-row">
+    <div class="seg" id="modeBtns" role="group" aria-label="Algorithm mode">
+      <button type="button" data-mode="fill" class="sm active">Region Filling</button>
+      <button type="button" data-mode="cc" class="sm">Connected Components</button>
+      <button type="button" data-mode="hm" class="sm">Hit-or-Miss Transform</button>
+    </div>
+    <div class="seg" id="seChoiceRow">
+      <span class="section-lbl">SE B:</span>
+      <button type="button" data-b="cross" class="sm active">3×3 Cross (4-conn)</button>
+      <button type="button" data-b="square" class="sm">3×3 Square (8-conn)</button>
+    </div>
+  </div>
+
+  <!-- ITERATIVE MODES (Region Filling & Connected Components) -->
+  <div id="iterView" style="display:flex;flex-direction:column;gap:10px;">
+    <div class="ctrl-row">
+      <div class="seg" id="iterPresets"></div>
+      <div class="seg">
+        <button type="button" id="editModeBtn" class="sm btn-orange">Mode: Toggle A</button>
+        <button type="button" id="btnReset" class="sm">Reset (X₀)</button>
+        <button type="button" id="btnPrev" class="sm">◀ Prev</button>
+        <button type="button" id="btnPlay" class="sm btn-blue">▶ Play</button>
+        <button type="button" id="btnNext" class="sm">Next ▶</button>
+        <button type="button" id="btnConv" class="sm btn-green">Converge</button>
+      </div>
+    </div>
+
+    <div class="iter-layout">
+      <section class="card">
+        <div class="card-head">
+          <span class="section-lbl" id="iterLeftTitle">Set A &amp; Current Xₖ</span>
+          <span class="sub-note" id="iterCountLbl">k = 0</span>
+        </div>
+        <div id="gridIter" class="grid-wrap"></div>
+        <div class="sub-note" id="iterLegend">Dark = A · Blue = Xₖ₋₁ · Green = newly added · Red p = seed</div>
+      </section>
+
+      <section class="card" style="min-width:160px;">
+        <div class="card-head">
+          <span class="section-lbl">SE B (3×3)</span>
+        </div>
+        <div id="gridIterSE" class="grid-wrap"></div>
+        <div class="sub-note" id="seTrapNote">4-connected cross</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="section-lbl" id="iterRightTitle">Result: Xₖ ∪ A</span>
+        </div>
+        <div id="gridResult" class="grid-wrap"></div>
+        <div class="sub-note" id="iterRightSub">Updates as iteration advances</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- HIT-OR-MISS MODE -->
+  <div id="hmView" style="display:none;flex-direction:column;gap:10px;">
+    <div class="ctrl-row">
+      <div class="seg" id="hmPresets">
+        <span class="section-lbl">Presets:</span>
+        <button type="button" data-hmp="cross" class="sm active">Cross in Rectangles (Sec 5.3)</button>
+        <button type="button" data-hmp="corner" class="sm">Top-Left Corner Detector</button>
+      </div>
+      <span class="sub-note">Click A to toggle foreground; click W to cycle Hit (B₁) → Miss (B₂) → Ignore (·)</span>
+    </div>
+
+    <div class="hm-layout">
+      <section class="card">
+        <div class="card-head">
+          <span class="section-lbl">Input A &amp; SE W</span>
+        </div>
+        <div id="gridHmA" class="grid-wrap"></div>
+        <div class="section-lbl" style="text-align:center;margin-top:4px;">Composite W = (B₁, B₂)</div>
+        <div id="gridHmSE" class="grid-wrap"></div>
+        <div class="sub-note">1 = B₁ (hit) · 0 = B₂ (miss) · · = ignore</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="section-lbl">1) A ⊖ B₁ (Hit)</span>
+        </div>
+        <div id="gridHmE1" class="grid-wrap"></div>
+        <div class="sub-note" id="hmE1Count">Matches foreground template</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="section-lbl">2) Aᶜ ⊖ B₂ (Miss)</span>
+        </div>
+        <div id="gridHmE2" class="grid-wrap"></div>
+        <div class="sub-note" id="hmE2Count">Matches background template</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="section-lbl">3) A ⊛ B = (1) ∩ (2)</span>
+        </div>
+        <div id="gridHmOut" class="grid-wrap"></div>
+        <div class="sub-note" id="hmOutCount">Exact shape + context hits</div>
+      </section>
+    </div>
+  </div>
+
+  <div class="explain">
+    <div id="explainText"></div>
+    <div id="explainBadge" class="badge info">READY</div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const N = 11;
+
+  function empty(r = N, c = N, val = 0) {
+    return Array.from({ length: r }, () => Array(c).fill(val));
+  }
+
+  function makeDiagBoundary(withGap = false) {
+    const hole = new Set();
+    for (let c = 4; c <= 6; c++) hole.add(`1,${c}`);
+    for (let c = 3; c <= 7; c++) hole.add(`2,${c}`);
+    for (let r = 3; r <= 5; r++) for (let c = 2; c <= 8; c++) hole.add(`${r},${c}`);
+    for (let c = 3; c <= 7; c++) hole.add(`6,${c}`);
+    for (let c = 4; c <= 6; c++) hole.add(`7,${c}`);
+
+    const A = empty();
+    for (const key of hole) {
+      const [r, c] = key.split(",").map(Number);
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N && !hole.has(`${nr},${nc}`)) {
+            A[nr][nc] = 1;
+          }
+        }
+      }
+    }
+    if (withGap) A[3][9] = 0; // 1-px gap on right wall
+    return A;
+  }
+
+  function makeCCPreset() {
+    const A = empty();
+    // Top-left 3x3 blob
+    for (let r = 2; r <= 4; r++) for (let c = 2; c <= 4; c++) A[r][c] = 1;
+    // Diagonally touching central blob starting at (5,5)
+    for (let r = 5; r <= 7; r++) for (let c = 5; c <= 6; c++) A[r][c] = 1;
+    // Separate disconnected blob in top-right
+    for (let r = 1; r <= 2; r++) for (let c = 8; c <= 9; c++) A[r][c] = 1;
+    return A;
+  }
+
+  function makeHmCrossPreset() {
+    const A = empty();
+    A[2][2] = 1; // too small (1x1)
+    [[2,7],[1,7],[3,7],[2,6],[2,8]].forEach(([r,c]) => A[r][c] = 1); // exact 3x3 cross
+    for (let r = 6; r <= 9; r++) for (let c = 1; c <= 4; c++) A[r][c] = 1; // 4x4 solid
+    for (let r = 6; r <= 8; r++) for (let c = 7; c <= 9; c++) A[r][c] = 1; // 3x3 solid
+    const W = [
+      [0, 1, 0],
+      [1, 1, 1],
+      [0, 1, 0]
+    ]; // 1 = B1, 0 = B2, -1 = ignore
+    return { A, W };
+  }
+
+  function makeHmCornerPreset() {
+    const A = empty();
+    for (let r = 2; r <= 5; r++) for (let c = 2; c <= 5; c++) A[r][c] = 1;
+    for (let r = 6; r <= 8; r++) for (let c = 6; c <= 9; c++) A[r][c] = 1;
+    // Top-left corner detector: center=1, right=1, down=1, top=0, left=0, others don't care
+    const W = [
+      [-1,  0, -1],
+      [ 0,  1,  1],
+      [-1,  1, -1]
+    ];
+    return { A, W };
+  }
+
+  const state = {
+    mode: "fill",     // fill | cc | hm
+    seType: "cross",  // cross | square
+    editMode: "wall", // wall | seed
+    A: makeDiagBoundary(false),
+    seed: [2, 4],
+    history: [],
+    k: 0,
+    playing: false,
+    timer: null,
+    hm: makeHmCrossPreset()
+  };
+
+  function getSEOffsets() {
+    if (state.seType === "cross") return [[0,0],[-1,0],[1,0],[0,-1],[0,1]];
+    const offs = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) offs.push([dr, dc]);
+    return offs;
+  }
+
+  function rebuildHistory() {
+    const offs = getSEOffsets();
+    const init = empty();
+    const [sr, sc] = state.seed;
+    const validSeed = state.mode === "fill" ? (state.A[sr][sc] === 0) : (state.A[sr][sc] === 1);
+    if (validSeed) init[sr][sc] = 1;
+
+    const hist = [init];
+    for (let step = 0; step < 30; step++) {
+      const prev = hist[hist.length - 1];
+      const next = empty();
+      let changed = false;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const allowed = state.mode === "fill" ? (state.A[r][c] === 0) : (state.A[r][c] === 1);
+          if (!allowed) continue;
+          let hit = false;
+          for (const [dr, dc] of offs) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && prev[nr][nc] === 1) {
+              hit = true;
+              break;
+            }
+          }
+          if (hit) next[r][c] = 1;
+          if (next[r][c] !== prev[r][c]) changed = true;
+        }
+      }
+      if (!changed) break;
+      hist.push(next);
+    }
+    state.history = hist;
+    if (state.k >= hist.length) state.k = hist.length - 1;
+  }
+
+  function stopPlay() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    state.playing = false;
+    $("btnPlay").textContent = "▶ Play";
+  }
+
+  function startPlay() {
+    if (state.k >= state.history.length - 1) state.k = 0;
+    state.playing = true;
+    $("btnPlay").textContent = "⏸ Pause";
+    render();
+    state.timer = setInterval(() => {
+      if (state.k < state.history.length - 1) {
+        state.k++;
+        render();
+      } else {
+        stopPlay();
+        render();
+      }
+    }, 450);
+  }
+
+  function renderIter() {
+    rebuildHistory();
+    const Xk = state.history[state.k];
+    const Xprev = state.k > 0 ? state.history[state.k - 1] : null;
+    const converged = state.k === state.history.length - 1;
+
+    // Check if fill leaked to border (row 0/N-1 or col 0/N-1)
+    let leaked = false;
+    if (state.mode === "fill") {
+      for (let i = 0; i < N; i++) {
+        if (Xk[0][i] || Xk[N-1][i] || Xk[i][0] || Xk[i][N-1]) leaked = true;
+      }
+    }
+
+    $("iterPresets").innerHTML = state.mode === "fill"
+      ? `<span class="section-lbl">Presets:</span>
+         <button type="button" data-ip="diag" class="sm">Diagonal Boundary (Sec 6.2)</button>
+         <button type="button" data-ip="gap" class="sm">Broken Boundary (1-px gap)</button>`
+      : `<span class="section-lbl">Presets:</span>
+         <button type="button" data-ip="cc" class="sm">Diagonal Bridge (4 vs 8-conn)</button>`;
+
+    $("iterLeftTitle").textContent = state.mode === "fill" ? "Boundary A & Fill Xₖ" : "Foreground A & Growth Xₖ";
+    $("iterRightTitle").textContent = state.mode === "fill" ? "Final: Xₖ ∪ A" : "Extracted Component Xₖ";
+    $("iterCountLbl").textContent = `k = ${state.k} / ${state.history.length - 1}`;
+    $("seTrapNote").textContent = state.seType === "cross" ? "4-connected cross (safe on diagonals)" : "8-connected square (leaks on diagonal walls!)";
+
+    const gIter = $("gridIter");
+    gIter.innerHTML = "";
+    gIter.style.gridTemplateColumns = `repeat(${N}, auto)`;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const el = document.createElement("div");
+        el.className = "px";
+        if (state.A[r][c] === 1) {
+          el.classList.add(state.mode === "fill" ? "wall" : "fg-a");
+        }
+        if (Xk[r][c] === 1) {
+          const isNew = Xprev && Xprev[r][c] === 0;
+          el.classList.add(isNew ? "fill-new" : "fill-x");
+        }
+        if (state.seed[0] === r && state.seed[1] === c) el.classList.add("seed");
+        el.addEventListener("click", () => {
+          stopPlay();
+          if (state.editMode === "seed") {
+            state.seed = [r, c];
+            state.k = 0;
+          } else {
+            state.A[r][c] = state.A[r][c] ? 0 : 1;
+            state.k = 0;
+          }
+          render();
+        });
+        gIter.appendChild(el);
+      }
+    }
+
+    // SE preview
+    const gSE = $("gridIterSE");
+    gSE.innerHTML = "";
+    gSE.style.gridTemplateColumns = "repeat(3, auto)";
+    const offs = new Set(getSEOffsets().map(([dr, dc]) => `${1+dr},${1+dc}`));
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const el = document.createElement("div");
+        el.className = "px se" + (offs.has(`${r},${c}`) ? " hit-b1" : "");
+        if (r === 1 && c === 1) el.classList.add("origin-dot");
+        el.textContent = offs.has(`${r},${c}`) ? "1" : "";
+        gSE.appendChild(el);
+      }
+    }
+
+    // Right result grid
+    const gRes = $("gridResult");
+    gRes.innerHTML = "";
+    gRes.style.gridTemplateColumns = `repeat(${N}, auto)`;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const el = document.createElement("div");
+        el.className = "px";
+        if (state.mode === "fill") {
+          if (state.A[r][c] === 1) el.classList.add("wall");
+          else if (Xk[r][c] === 1) el.classList.add("fill-new");
+        } else {
+          if (Xk[r][c] === 1) el.classList.add("fill-new");
+          else if (state.A[r][c] === 1) el.classList.add("fg-a");
+        }
+        gRes.appendChild(el);
+      }
+    }
+
+    const [sr, sc] = state.seed;
+    const validSeed = state.mode === "fill" ? (state.A[sr][sc] === 0) : (state.A[sr][sc] === 1);
+    let countX = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (Xk[r][c]) countX++;
+
+    if (!validSeed) {
+      $("explainText").innerHTML = `Seed <span class="mono">p = (${sr},${sc})</span> is on the wrong region (${state.mode === "fill" ? "must be in hole Aᶜ" : "must be in foreground A"}).`;
+      $("explainBadge").textContent = "INVALID SEED";
+      $("explainBadge").className = "badge err";
+    } else if (leaked) {
+      $("explainText").innerHTML = `Iteration <span class="mono">k = ${state.k}</span>: fill <b>leaked through the boundary</b> and flooded outside! (${countX} px filled)`;
+      $("explainBadge").textContent = "LEAKED TO BORDER!";
+      $("explainBadge").className = "badge err";
+    } else {
+      const eq = state.mode === "fill" ? "Xₖ = (Xₖ₋₁ ⊕ B) ∩ Aᶜ" : "Xₖ = (Xₖ₋₁ ⊕ B) ∩ A";
+      $("explainText").innerHTML = `<span class="mono">${eq}</span> · Step <span class="mono">k = ${state.k}</span>: <span class="mono">${countX}</span> pixels in Xₖ.`;
+      $("explainBadge").textContent = converged ? `CONVERGED (X_${state.k+1} = X_${state.k})` : "GROWING…";
+      $("explainBadge").className = "badge " + (converged ? "ok" : "info");
+    }
+  }
+
+  function renderHitMiss() {
+    const { A, W } = state.hm;
+    const b1 = [], b2 = [];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (W[r][c] === 1) b1.push([r - 1, c - 1]);
+        else if (W[r][c] === 0) b2.push([r - 1, c - 1]);
+      }
+    }
+    const E1 = empty(), E2 = empty(), Out = empty();
+    let c1 = 0, c2 = 0, cOut = 0;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        let ok1 = b1.length > 0;
+        for (const [dr, dc] of b1) {
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nr >= N || nc < 0 || nc >= N || A[nr][nc] !== 1) { ok1 = false; break; }
+        }
+        let ok2 = true;
+        for (const [dr, dc] of b2) {
+          const nr = r + dr, nc = c + dc;
+          // Outside image counts as background (1 in A^c)
+          const fg = (nr >= 0 && nr < N && nc >= 0 && nc < N) ? A[nr][nc] : 0;
+          if (fg !== 0) { ok2 = false; break; }
+        }
+        E1[r][c] = ok1 ? 1 : 0;
+        E2[r][c] = ok2 ? 1 : 0;
+        Out[r][c] = (ok1 && ok2) ? 1 : 0;
+        if (E1[r][c]) c1++;
+        if (E2[r][c]) c2++;
+        if (Out[r][c]) cOut++;
+      }
+    }
+
+    const drawMini = (el, grid, clsOn, baseA = false) => {
+      el.innerHTML = "";
+      el.style.gridTemplateColumns = `repeat(${N}, auto)`;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const px = document.createElement("div");
+          px.className = "px hm";
+          if (baseA && A[r][c] === 1) px.classList.add("fg-a");
+          if (grid[r][c] === 1) px.classList.add(clsOn);
+          if (el === $("gridHmA")) {
+            px.addEventListener("click", () => {
+              A[r][c] = A[r][c] ? 0 : 1;
+              render();
+            });
+          }
+          el.appendChild(px);
+        }
+      }
+    };
+
+    drawMini($("gridHmA"), A, "fg-a");
+    drawMini($("gridHmE1"), E1, "hm-e1");
+    drawMini($("gridHmE2"), E2, "hm-e2");
+    drawMini($("gridHmOut"), Out, "hm-out", true);
+
+    const gSE = $("gridHmSE");
+    gSE.innerHTML = "";
+    gSE.style.gridTemplateColumns = "repeat(3, auto)";
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const px = document.createElement("div");
+        const v = W[r][c];
+        px.className = "px se " + (v === 1 ? "hit-b1" : (v === 0 ? "miss-b2" : "dont-care"));
+        if (r === 1 && c === 1) px.classList.add("origin-dot");
+        px.textContent = v === 1 ? "1" : (v === 0 ? "0" : "·");
+        px.addEventListener("click", () => {
+          W[r][c] = v === 1 ? 0 : (v === 0 ? -1 : 1);
+          render();
+        });
+        gSE.appendChild(px);
+      }
+    }
+
+    $("hmE1Count").textContent = `${c1} foreground matches`;
+    $("hmE2Count").textContent = `${c2} background matches`;
+    $("hmOutCount").textContent = `${cOut} exact hit(s)`;
+
+    $("explainText").innerHTML =
+      `<span class="mono">A ⊛ B = (A ⊖ B₁) ∩ (Aᶜ ⊖ B₂)</span> · Foreground hits: <span class="mono">${c1}</span>, Background fits: <span class="mono">${c2}</span> → Exact matches: <span class="mono">${cOut}</span>.`;
+    $("explainBadge").textContent = `${cOut} MATCH(ES)`;
+    $("explainBadge").className = "badge " + (cOut > 0 ? "ok" : "warn");
+  }
+
+  function render() {
+    const isHM = state.mode === "hm";
+    $("iterView").style.display = isHM ? "none" : "flex";
+    $("hmView").style.display = isHM ? "flex" : "none";
+    $("seChoiceRow").style.display = isHM ? "none" : "flex";
+    if (isHM) renderHitMiss();
+    else renderIter();
+  }
+
+  $("modeBtns").addEventListener("click", e => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b) return;
+    stopPlay();
+    state.mode = b.dataset.mode;
+    for (const btn of $("modeBtns").querySelectorAll("button")) btn.classList.toggle("active", btn === b);
+    if (state.mode === "fill") {
+      state.A = makeDiagBoundary(false);
+      state.seed = [2, 4];
+      state.seType = "cross";
+    } else if (state.mode === "cc") {
+      state.A = makeCCPreset();
+      state.seed = [2, 2];
+      state.seType = "cross";
+    }
+    for (const btn of $("seChoiceRow").querySelectorAll("button[data-b]")) {
+      btn.classList.toggle("active", btn.dataset.b === state.seType);
+    }
+    state.k = 0;
+    render();
+  });
+
+  $("seChoiceRow").addEventListener("click", e => {
+    const b = e.target.closest("button[data-b]");
+    if (!b) return;
+    stopPlay();
+    state.seType = b.dataset.b;
+    for (const btn of $("seChoiceRow").querySelectorAll("button[data-b]")) btn.classList.toggle("active", btn === b);
+    state.k = 0;
+    render();
+  });
+
+  $("iterPresets").addEventListener("click", e => {
+    const b = e.target.closest("button[data-ip]");
+    if (!b) return;
+    stopPlay();
+    if (b.dataset.ip === "diag") {
+      state.A = makeDiagBoundary(false);
+      state.seed = [2, 4];
+    } else if (b.dataset.ip === "gap") {
+      state.A = makeDiagBoundary(true);
+      state.seed = [2, 4];
+    } else if (b.dataset.ip === "cc") {
+      state.A = makeCCPreset();
+      state.seed = [2, 2];
+    }
+    state.k = 0;
+    render();
+  });
+
+  $("hmPresets").addEventListener("click", e => {
+    const b = e.target.closest("button[data-hmp]");
+    if (!b) return;
+    for (const btn of $("hmPresets").querySelectorAll("button")) btn.classList.toggle("active", btn === b);
+    state.hm = b.dataset.hmp === "cross" ? makeHmCrossPreset() : makeHmCornerPreset();
+    render();
+  });
+
+  $("editModeBtn").addEventListener("click", () => {
+    state.editMode = state.editMode === "wall" ? "seed" : "wall";
+    $("editModeBtn").textContent = state.editMode === "wall" ? "Mode: Toggle A" : "Mode: Place Seed p";
+    $("editModeBtn").className = state.editMode === "wall" ? "sm btn-orange" : "sm btn-blue";
+  });
+
+  $("btnReset").addEventListener("click", () => { stopPlay(); state.k = 0; render(); });
+  $("btnPrev").addEventListener("click", () => { stopPlay(); if (state.k > 0) state.k--; render(); });
+  $("btnNext").addEventListener("click", () => {
+    stopPlay();
+    if (state.k < state.history.length - 1) state.k++;
+    render();
+  });
+  $("btnPlay").addEventListener("click", () => {
+    if (state.playing) stopPlay(); else startPlay();
+  });
+  $("btnConv").addEventListener("click", () => {
+    stopPlay();
+    rebuildHistory();
+    state.k = state.history.length - 1;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

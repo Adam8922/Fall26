@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="820" height="320" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Worked Application: Bone Fragments in an X-ray</text>
+  <text x="796" y="32" text-anchor="end" font-size="12" fill="#64748b">Thresholding + 5×5 erosion removes tiny noise specks so connected components isolate real bones</text>
+  <line x1="24" y1="44" x2="796" y2="44" stroke="#e2e8f0"/>
+  <rect x="24" y="58" width="178" height="240" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="113.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">1. X-ray (grayscale)</text>
+  <rect x="38" y="90" width="150" height="174" rx="4" fill="#1e293b" stroke="#334155"/>
+  <ellipse cx="113" cy="177" rx="56" ry="74" fill="#334155" opacity="0.7"/>
+  <rect x="76" y="114" width="24" height="122" rx="10" fill="#cbd5e1"/>
+  <ellipse cx="88" cy="118" rx="17" ry="11" fill="#e2e8f0"/>
+  <ellipse cx="88" cy="234" rx="16" ry="10" fill="#e2e8f0"/>
+  <rect x="126" y="122" width="22" height="114" rx="9" fill="#cbd5e1"/>
+  <ellipse cx="137" cy="124" rx="15" ry="10" fill="#e2e8f0"/>
+  <ellipse cx="137" cy="234" rx="15" ry="10" fill="#e2e8f0"/>
+  <ellipse cx="112" cy="152" rx="8" ry="14" fill="#e2e8f0"/>
+  <ellipse cx="112" cy="202" rx="7" ry="10" fill="#cbd5e1"/>
+  <circle cx="60" cy="112" r="2.2" fill="#94a3b8"/>
+  <circle cx="164" cy="118" r="2.2" fill="#94a3b8"/>
+  <circle cx="64" cy="180" r="2.2" fill="#94a3b8"/>
+  <circle cx="170" cy="192" r="2.2" fill="#94a3b8"/>
+  <circle cx="66" cy="240" r="2.2" fill="#94a3b8"/>
+  <circle cx="162" cy="244" r="2.2" fill="#94a3b8"/>
+  <circle cx="110" cy="112" r="2.2" fill="#94a3b8"/>
+  <circle cx="114" cy="244" r="2.2" fill="#94a3b8"/>
+  <text x="113.0" y="286" text-anchor="middle" font-size="10.5" fill="#475569">Bright bones + scatter</text>
+  <rect x="216" y="58" width="178" height="240" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="305.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">2. Thresholded Binary</text>
+  <rect x="230" y="90" width="150" height="174" rx="4" fill="#0f172a" stroke="#334155"/>
+  <rect x="268" y="114" width="24" height="122" rx="10" fill="#f8fafc"/>
+  <ellipse cx="280" cy="118" rx="17" ry="11" fill="#f8fafc"/>
+  <ellipse cx="280" cy="234" rx="16" ry="10" fill="#f8fafc"/>
+  <rect x="318" y="122" width="22" height="114" rx="9" fill="#f8fafc"/>
+  <ellipse cx="329" cy="124" rx="15" ry="10" fill="#f8fafc"/>
+  <ellipse cx="329" cy="234" rx="15" ry="10" fill="#f8fafc"/>
+  <ellipse cx="304" cy="152" rx="8" ry="14" fill="#f8fafc"/>
+  <ellipse cx="304" cy="202" rx="7" ry="10" fill="#f8fafc"/>
+  <circle cx="252" cy="112" r="2" fill="#f8fafc"/>
+  <circle cx="356" cy="118" r="2" fill="#f8fafc"/>
+  <circle cx="256" cy="180" r="2.5" fill="#f8fafc"/>
+  <circle cx="362" cy="192" r="2" fill="#f8fafc"/>
+  <circle cx="258" cy="240" r="2.5" fill="#f8fafc"/>
+  <circle cx="354" cy="244" r="2" fill="#f8fafc"/>
+  <circle cx="302" cy="112" r="3" fill="#f8fafc"/>
+  <circle cx="306" cy="244" r="2.5" fill="#f8fafc"/>
+  <circle cx="274" cy="252" r="1.5" fill="#f8fafc"/>
+  <circle cx="336" cy="106" r="1.5" fill="#f8fafc"/>
+  <circle cx="248" cy="146" r="1.5" fill="#f8fafc"/>
+  <circle cx="366" cy="154" r="2" fill="#f8fafc"/>
+  <text x="305.0" y="286" text-anchor="middle" font-size="10.5" fill="#475569">Hundreds of specks</text>
+  <rect x="408" y="58" width="178" height="240" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="497.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">3. 5×5 Eroded</text>
+  <rect x="422" y="90" width="150" height="174" rx="4" fill="#0f172a" stroke="#334155"/>
+  <rect x="464" y="118" width="16" height="114" rx="7" fill="#4ade80"/>
+  <text x="472" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">08</text>
+  <rect x="514" y="126" width="14" height="106" rx="6" fill="#4ade80"/>
+  <text x="521" y="182" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">14</text>
+  <ellipse cx="496" cy="152" rx="4.5" ry="9" fill="#60a5fa"/>
+  <text x="496" y="139" text-anchor="middle" font-size="9" font-weight="700" fill="#93c5fd">05</text>
+  <ellipse cx="496" cy="202" rx="4" ry="6" fill="#60a5fa"/>
+  <text x="496" y="220" text-anchor="middle" font-size="9" font-weight="700" fill="#93c5fd">15</text>
+  <circle cx="448" cy="180" r="1.6" fill="#fbbf24"/>
+  <circle cx="450" cy="240" r="1.6" fill="#fbbf24"/>
+  <circle cx="494" cy="112" r="1.6" fill="#fbbf24"/>
+  <circle cx="498" cy="244" r="1.6" fill="#fbbf24"/>
+  <circle cx="558" cy="154" r="1.6" fill="#fbbf24"/>
+  <circle cx="546" cy="244" r="1.6" fill="#fbbf24"/>
+  <text x="497.0" y="286" text-anchor="middle" font-size="10.5" fill="#475569">15 components remain</text>
+  <rect x="600" y="58" width="196" height="240" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="698.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Component Classification</text>
+  <rect x="610" y="94" width="176" height="28" rx="5" fill="#dcfce7" stroke="#cbd5e1" stroke-width="0.8"/>
+  <text x="618" y="112" font-size="11" font-weight="600" fill="#14532d">08 (long bone)</text>
+  <text x="778" y="112" text-anchor="end" font-size="11" font-weight="700" fill="#14532d">743 px</text>
+  <rect x="610" y="126" width="176" height="28" rx="5" fill="#dcfce7" stroke="#cbd5e1" stroke-width="0.8"/>
+  <text x="618" y="144" font-size="11" font-weight="600" fill="#14532d">14 (long bone)</text>
+  <text x="778" y="144" text-anchor="end" font-size="11" font-weight="700" fill="#14532d">674 px</text>
+  <rect x="610" y="158" width="176" height="28" rx="5" fill="#dbeafe" stroke="#cbd5e1" stroke-width="0.8"/>
+  <text x="618" y="176" font-size="11" font-weight="600" fill="#1e3a8a">05 (fragment)</text>
+  <text x="778" y="176" text-anchor="end" font-size="11" font-weight="700" fill="#1e3a8a">133 px</text>
+  <rect x="610" y="190" width="176" height="28" rx="5" fill="#dbeafe" stroke="#cbd5e1" stroke-width="0.8"/>
+  <text x="618" y="208" font-size="11" font-weight="600" fill="#1e3a8a">15 (fragment)</text>
+  <text x="778" y="208" text-anchor="end" font-size="11" font-weight="700" fill="#1e3a8a">85 px</text>
+  <rect x="610" y="222" width="176" height="28" rx="5" fill="#fef3c7" stroke="#cbd5e1" stroke-width="0.8"/>
+  <text x="618" y="240" font-size="11" font-weight="600" fill="#92400e">04 (small)</text>
+  <text x="778" y="240" text-anchor="end" font-size="11" font-weight="700" fill="#92400e">39 px</text>
+  <rect x="610" y="254" width="176" height="28" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+  <text x="618" y="272" font-size="11" font-weight="600" fill="#475569">10 tiny specks</text>
+  <text x="778" y="272" text-anchor="end" font-size="11" font-weight="700" fill="#475569">1–11 px</text>
+</svg>

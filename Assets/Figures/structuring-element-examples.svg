@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="260" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Structuring Element (SE) Examples</text>
+  <text x="736" y="32" text-anchor="end" font-size="12" fill="#64748b">Shaded active cells (1) and designated origin dot</text>
+  <line x1="24" y1="44" x2="736" y2="44" stroke="#e2e8f0"/>
+  <rect x="24" y="60" width="169" height="178" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="108.5" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">3×3 Cross</text>
+  <rect x="75.5" y="117.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="97.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="119.5" y="117.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="75.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="97.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <circle cx="108.5" cy="150.0" r="3.96" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+  <rect x="119.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="75.5" y="161.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="97.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="119.5" y="161.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="108.5" y="224" text-anchor="middle" font-size="11" fill="#64748b">Symmetric (B̂ = B)</text>
+  <rect x="205" y="60" width="169" height="178" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="289.5" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">3×3 Square</text>
+  <rect x="256.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="278.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="300.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="256.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="278.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <circle cx="289.5" cy="150.0" r="3.96" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+  <rect x="300.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="256.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="278.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="300.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="289.5" y="224" text-anchor="middle" font-size="11" fill="#64748b">Symmetric (B̂ = B)</text>
+  <rect x="386" y="60" width="169" height="178" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="470.5" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Horizontal Line (1×5)</text>
+  <rect x="410.5" y="138.0" width="24" height="24" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="434.5" y="138.0" width="24" height="24" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="458.5" y="138.0" width="24" height="24" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <circle cx="470.5" cy="150.0" r="4.32" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+  <rect x="482.5" y="138.0" width="24" height="24" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="506.5" y="138.0" width="24" height="24" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="470.5" y="224" text-anchor="middle" font-size="11" fill="#64748b">Center origin</text>
+  <rect x="567" y="60" width="169" height="178" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="651.5" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">5×5 Diamond</text>
+  <rect x="596.5" y="95.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="618.5" y="95.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="640.5" y="95.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="662.5" y="95.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="684.5" y="95.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="596.5" y="117.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="618.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="640.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="662.5" y="117.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="684.5" y="117.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="596.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="618.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="640.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <circle cx="651.5" cy="150.0" r="3.96" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+  <rect x="662.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="684.5" y="139.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="596.5" y="161.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="618.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="640.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="662.5" y="161.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="684.5" y="161.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="596.5" y="183.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="618.5" y="183.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="640.5" y="183.0" width="22" height="22" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>
+  <rect x="662.5" y="183.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="684.5" y="183.0" width="22" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="651.5" y="224" text-anchor="middle" font-size="11" fill="#64748b">Symmetric (B̂ = B)</text>
+  <circle cx="38" cy="249" r="4" fill="#dc2626"/>
+  <text x="48" y="253" font-size="11" fill="#475569">Origin (output pixel lands here); even-length SEs (e.g. 1×6) require stating an explicit origin pixel.</text>
+</svg>

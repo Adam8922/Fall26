@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="310" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Size Filtering by Erosion Followed by Dilation</text>
+  <text x="736" y="32" text-anchor="end" font-size="12" fill="#64748b">Squares of side 1, 3, 5, 7, 9, 15 filtered by a 13×13 square SE (Opening)</text>
+  <line x1="24" y1="44" x2="736" y2="44" stroke="#e2e8f0"/>
+  <rect x="24" y="58" width="224" height="230" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="136.0" y="80" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Original A (sides 1..15)</text>
+  <rect x="38" y="92" width="196" height="168" rx="4" fill="#0f172a" stroke="#334155"/>
+  <rect x="54.5" y="112.5" width="39.0" height="39.0" fill="#f8fafc"/>
+  <rect x="166.5" y="116.5" width="39.0" height="39.0" fill="#f8fafc"/>
+  <rect x="114.5" y="196.5" width="39.0" height="39.0" fill="#f8fafc"/>
+  <rect x="118.3" y="114.3" width="23.4" height="23.4" fill="#f8fafc"/>
+  <rect x="68.3" y="194.3" width="23.4" height="23.4" fill="#f8fafc"/>
+  <rect x="118.9" y="156.9" width="18.2" height="18.2" fill="#f8fafc"/>
+  <rect x="182.9" y="200.9" width="18.2" height="18.2" fill="#f8fafc"/>
+  <rect x="171.5" y="169.5" width="13.0" height="13.0" fill="#f8fafc"/>
+  <rect x="57.5" y="167.5" width="13.0" height="13.0" fill="#f8fafc"/>
+  <rect x="90.1" y="166.1" width="7.8" height="7.8" fill="#f8fafc"/>
+  <rect x="158.1" y="238.1" width="7.8" height="7.8" fill="#f8fafc"/>
+  <rect x="208.1" y="168.1" width="7.8" height="7.8" fill="#f8fafc"/>
+  <rect x="56.7" y="236.7" width="2.6" height="2.6" fill="#f8fafc"/>
+  <rect x="106.7" y="240.7" width="2.6" height="2.6" fill="#f8fafc"/>
+  <rect x="154.7" y="112.7" width="2.6" height="2.6" fill="#f8fafc"/>
+  <rect x="212.7" y="238.7" width="2.6" height="2.6" fill="#f8fafc"/>
+  <rect x="98.7" y="106.7" width="2.6" height="2.6" fill="#f8fafc"/>
+  <text x="136.0" y="278" text-anchor="middle" font-size="11" fill="#475569">All sizes present (specks + large)</text>
+  <rect x="268" y="58" width="224" height="230" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="380.0" y="80" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. Erode by 13×13 SE</text>
+  <rect x="282" y="92" width="196" height="168" rx="4" fill="#0f172a" stroke="#334155"/>
+  <rect x="314.1" y="128.1" width="7.8" height="7.8" fill="#4ade80"/>
+  <rect x="426.1" y="132.1" width="7.8" height="7.8" fill="#4ade80"/>
+  <rect x="374.1" y="212.1" width="7.8" height="7.8" fill="#4ade80"/>
+  <text x="380.0" y="278" text-anchor="middle" font-size="11" fill="#475569">Sizes &lt; 13 vanish; 15 → 3×3 dots</text>
+  <rect x="512" y="58" width="224" height="230" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="624.0" y="80" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">3. Dilate by 13×13 SE</text>
+  <rect x="526" y="92" width="196" height="168" rx="4" fill="#0f172a" stroke="#334155"/>
+  <rect x="542.5" y="112.5" width="39.0" height="39.0" fill="#60a5fa"/>
+  <rect x="654.5" y="116.5" width="39.0" height="39.0" fill="#60a5fa"/>
+  <rect x="602.5" y="196.5" width="39.0" height="39.0" fill="#60a5fa"/>
+  <text x="624.0" y="278" text-anchor="middle" font-size="11" fill="#475569">Only 15×15 squares restored</text>
+</svg>

@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D Morphological Operator Sandbox</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 920px; }
+  .section-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button.sm {
+    padding: 5px 11px;
+    min-height: 30px;
+    font-size: 12.5px;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .grid-wrap {
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    margin: 0 auto;
+    user-select: none;
+    touch-action: none;
+  }
+  .px {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    cursor: pointer;
+    position: relative;
+    display: grid;
+    place-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: transparent;
+    transition: transform .08s, background .08s, border-color .08s;
+  }
+  .px.sm { width: 22px; height: 22px; }
+  .px.on {
+    background: var(--blue-bg);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .px.se-on {
+    background: var(--orange-bg);
+    border-color: var(--orange);
+    color: var(--orange);
+  }
+  .px.out-on {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .px.ghost-a {
+    box-shadow: inset 0 0 0 1.5px rgba(54, 119, 183, 0.45);
+  }
+  .px.origin-cell::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 1.5px solid #fff;
+    pointer-events: none;
+  }
+  .px.footprint {
+    box-shadow: 0 0 0 2px var(--orange);
+    z-index: 2;
+  }
+  .px.footprint-hit {
+    box-shadow: 0 0 0 2.5px var(--green);
+    z-index: 3;
+  }
+  .px.footprint-miss {
+    box-shadow: 0 0 0 2.5px var(--red);
+    z-index: 3;
+  }
+  .px.inspect-origin {
+    box-shadow: 0 0 0 2.5px var(--red);
+    z-index: 4;
+  }
+  .px.out-sel {
+    box-shadow: 0 0 0 2.5px var(--red);
+    transform: scale(1.06);
+    z-index: 3;
+  }
+  .explain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+  }
+  .sub-note {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="ctrl-row">
+    <div class="seg" id="opBtns" role="group" aria-label="2D Operator">
+      <button type="button" data-op="dilate" class="sm active">Dilation (A ⊕ B)</button>
+      <button type="button" data-op="erode" class="sm">Erosion (A ⊖ B)</button>
+      <button type="button" data-op="open" class="sm">Opening (A ∘ B)</button>
+      <button type="button" data-op="close" class="sm">Closing (A • B)</button>
+      <button type="button" data-op="openclose" class="sm">Open → Close</button>
+      <button type="button" data-op="boundary" class="sm">Boundary β(A)</button>
+    </div>
+    <div class="seg" id="padBtns" role="group" aria-label="Border padding">
+      <span class="section-lbl">Border:</span>
+      <button type="button" data-pad="0" class="sm active">Pad 0</button>
+      <button type="button" data-pad="1" class="sm">Pad 1</button>
+    </div>
+  </div>
+
+  <div class="ctrl-row">
+    <div class="seg" id="presetBtns">
+      <span class="section-lbl">Presets:</span>
+      <button type="button" data-preset="q1" class="sm">Q1 (6×6 diag)</button>
+      <button type="button" data-preset="q10" class="sm">Q10 (Y = X ⊕ B₂)</button>
+      <button type="button" data-preset="q4" class="sm">Q4 (Origin outside B)</button>
+      <button type="button" data-preset="clean" class="sm">Noisy Shape (10×10)</button>
+    </div>
+    <div class="seg">
+      <button type="button" id="toggleGhost" class="sm active">Outline A</button>
+      <button type="button" id="clearA" class="sm">Clear A</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <section class="card">
+      <div class="card-head">
+        <span class="section-lbl" id="aTitle">Input Image A (10×10)</span>
+        <span class="sub-note">Click/drag to paint</span>
+      </div>
+      <div id="gridA" class="grid-wrap"></div>
+      <div class="sub-note">Orange/green boxes show scanned SE footprint</div>
+    </section>
+
+    <section class="card" style="min-width:190px;">
+      <div class="card-head">
+        <span class="section-lbl">SE B (5×5)</span>
+        <button type="button" id="seModeBtn" class="sm btn-orange">Mode: Paint SE</button>
+      </div>
+      <div id="gridSE" class="grid-wrap"></div>
+      <div class="seg" style="justify-content:center;">
+        <button type="button" data-se="cross" class="sm">Cross</button>
+        <button type="button" data-se="sq3" class="sm">3×3</button>
+        <button type="button" data-se="diag" class="sm">Diag</button>
+      </div>
+      <div class="seg" style="justify-content:center;gap:4px;">
+        <span id="symBadge" class="badge info" style="padding:3px 8px;font-size:11px;">B̂ = B</span>
+        <span id="origBadge" class="badge ok" style="padding:3px 8px;font-size:11px;">0 ∈ B</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="section-lbl" id="outTitle">Output A ⊕ B</span>
+        <span class="sub-note">Hover/click to inspect</span>
+      </div>
+      <div id="gridOut" class="grid-wrap"></div>
+      <div class="sub-note" id="outSub">Red ring = inspected pixel z</div>
+    </section>
+  </div>
+
+  <div class="explain">
+    <div id="explainText">Hover or click any output pixel to inspect its local SE window.</div>
+    <div id="explainBadge" class="badge info">READY</div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  function emptyGrid(R, C) {
+    return Array.from({ length: R }, () => Array(C).fill(0));
+  }
+
+  function makePresets() {
+    // Q1: 6x6 image I, 3x3 diag SE
+    const q1 = emptyGrid(6, 6);
+    [[0,4],[1,1],[1,2],[1,3],[1,4],[1,5],[2,0],[2,2],[2,3],[2,4],[2,5],
+     [3,0],[3,1],[3,3],[3,4],[4,2],[4,4],[5,3]].forEach(([r,c]) => q1[r][c] = 1);
+    const seDiag = emptyGrid(5, 5);
+    seDiag[1][1] = 1; seDiag[2][2] = 1; seDiag[3][3] = 1;
+
+    // Q10: 7x6 X, B2 = [[1,0,1],[1,1,0]] with origin at bottom-right 0
+    const q10 = emptyGrid(7, 6);
+    [[1,3],[1,4],[4,2],[5,3],[6,4]].forEach(([r,c]) => q10[r][c] = 1);
+    const seQ10 = emptyGrid(5, 5);
+    // origin at (3,3) -> cells at (2,1),(2,3),(3,1),(3,2)
+    seQ10[2][1] = 1; seQ10[2][3] = 1; seQ10[3][1] = 1; seQ10[3][2] = 1;
+
+    // Q4: 9x9 grid, rectangle A in bottom-right, origin OUTSIDE B (origin at (1,1), B is 2x2 at (2..3, 3..4))
+    const q4 = emptyGrid(9, 9);
+    for (let r = 3; r <= 7; r++) for (let c = 4; c <= 7; c++) q4[r][c] = 1;
+    const seQ4 = emptyGrid(5, 5);
+    seQ4[2][3] = 1; seQ4[2][4] = 1; seQ4[3][3] = 1; seQ4[3][4] = 1;
+
+    // Clean: 10x10 noisy shape (speck + hole + notch + bridge)
+    const clean = emptyGrid(10, 10);
+    for (let r = 2; r <= 7; r++) for (let c = 1; c <= 6; c++) clean[r][c] = 1;
+    clean[4][3] = 0; // dark hole
+    clean[2][4] = 0; clean[3][4] = 0; // notch
+    clean[4][7] = 1; clean[4][8] = 1; // thin bridge/arm
+    clean[1][8] = 1; // isolated speck
+    const seCross = emptyGrid(5, 5);
+    seCross[1][2] = 1; seCross[2][1] = 1; seCross[2][2] = 1; seCross[2][3] = 1; seCross[3][2] = 1;
+
+    return {
+      q1: { R: 6, C: 6, A: q1, se: seDiag, orig: [2, 2], op: "dilate", pad: 0 },
+      q10: { R: 7, C: 6, A: q10, se: seQ10, orig: [3, 3], op: "dilate", pad: 0 },
+      q4: { R: 9, C: 9, A: q4, se: seQ4, orig: [1, 1], op: "erode", pad: 0 },
+      clean: { R: 10, C: 10, A: clean, se: seCross, orig: [2, 2], op: "openclose", pad: 0 }
+    };
+  }
+
+  const PRESETS = makePresets();
+
+  const state = {
+    R: 6,
+    C: 6,
+    A: PRESETS.q1.A.map(r => r.slice()),
+    se: PRESETS.q1.se.map(r => r.slice()),
+    orig: [2, 2],
+    op: "dilate",
+    pad: 0,
+    seMode: "paint", // paint | origin
+    showGhost: true,
+    inspect: [2, 2],
+    painting: null
+  };
+
+  function getActiveOffsets(reflect) {
+    const offs = [];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        if (state.se[r][c] === 1) {
+          const dr = r - state.orig[0];
+          const dc = c - state.orig[1];
+          offs.push({ dr: reflect ? -dr : dr, dc: reflect ? -dc : dc });
+        }
+      }
+    }
+    return offs;
+  }
+
+  function isSymmetricSE() {
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const dr = r - state.orig[0];
+        const dc = c - state.orig[1];
+        const mr = state.orig[0] - dr;
+        const mc = state.orig[1] - dc;
+        const mVal = (mr >= 0 && mr < 5 && mc >= 0 && mc < 5) ? state.se[mr][mc] : 0;
+        if (state.se[r][c] !== mVal) return false;
+      }
+    }
+    return true;
+  }
+
+  function dilateGrid(G) {
+    const R = G.length, C = G[0].length;
+    const out = emptyGrid(R, C);
+    const offs = getActiveOffsets(true);
+    if (offs.length === 0) return out;
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < C; c++) {
+        let hit = false;
+        for (const { dr, dc } of offs) {
+          const nr = r + dr, nc = c + dc;
+          const v = (nr >= 0 && nr < R && nc >= 0 && nc < C) ? G[nr][nc] : state.pad;
+          if (v === 1) { hit = true; break; }
+        }
+        out[r][c] = hit ? 1 : 0;
+      }
+    }
+    return out;
+  }
+
+  function erodeGrid(G) {
+    const R = G.length, C = G[0].length;
+    const out = emptyGrid(R, C);
+    const offs = getActiveOffsets(false);
+    if (offs.length === 0) return out;
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < C; c++) {
+        let fit = true;
+        for (const { dr, dc } of offs) {
+          const nr = r + dr, nc = c + dc;
+          const v = (nr >= 0 && nr < R && nc >= 0 && nc < C) ? G[nr][nc] : state.pad;
+          if (v === 0) { fit = false; break; }
+        }
+        out[r][c] = fit ? 1 : 0;
+      }
+    }
+    return out;
+  }
+
+  function computeOutput() {
+    if (state.op === "dilate") return { final: dilateGrid(state.A), inspectSrc: state.A, inspectMode: "dilate" };
+    if (state.op === "erode") return { final: erodeGrid(state.A), inspectSrc: state.A, inspectMode: "erode" };
+    if (state.op === "open") {
+      const e = erodeGrid(state.A);
+      return { final: dilateGrid(e), mid: e, inspectSrc: state.A, inspectMode: "erode" };
+    }
+    if (state.op === "close") {
+      const d = dilateGrid(state.A);
+      return { final: erodeGrid(d), mid: d, inspectSrc: state.A, inspectMode: "dilate" };
+    }
+    if (state.op === "openclose") {
+      const o = dilateGrid(erodeGrid(state.A));
+      return { final: erodeGrid(dilateGrid(o)), mid: o, inspectSrc: state.A, inspectMode: "erode" };
+    }
+    // boundary: A - (A (-) B)
+    const e = erodeGrid(state.A);
+    const bnd = emptyGrid(state.R, state.C);
+    for (let r = 0; r < state.R; r++) {
+      for (let c = 0; c < state.C; c++) {
+        bnd[r][c] = (state.A[r][c] === 1 && e[r][c] === 0) ? 1 : 0;
+      }
+    }
+    return { final: bnd, mid: e, inspectSrc: state.A, inspectMode: "erode" };
+  }
+
+  function render() {
+    const comp = computeOutput();
+    if (state.inspect) {
+      state.inspect[0] = Math.min(state.inspect[0], state.R - 1);
+      state.inspect[1] = Math.min(state.inspect[1], state.C - 1);
+    }
+
+    $("aTitle").textContent = `Input Image A (${state.R}×${state.C})`;
+    const opTitles = {
+      dilate: "Output A ⊕ B",
+      erode: "Output A ⊖ B",
+      open: "Output A ∘ B = (A⊖B)⊕B",
+      close: "Output A • B = (A⊕B)⊖B",
+      openclose: "Output (A ∘ B) • B",
+      boundary: "Output β(A) = A − (A⊖B)"
+    };
+    $("outTitle").textContent = opTitles[state.op];
+
+    // Determine footprint overlay on Input A for single-step or first-pass inspection
+    const fpCells = new Map(); // "r,c" -> "hit" | "miss"
+    let offs = [];
+    if (state.inspect) {
+      const [ir, ic] = state.inspect;
+      const isDil = (state.op === "dilate" || state.op === "close");
+      offs = getActiveOffsets(isDil);
+      for (const { dr, dc } of offs) {
+        const nr = ir + dr, nc = ic + dc;
+        if (nr >= 0 && nr < state.R && nc >= 0 && nc < state.C) {
+          const v = state.A[nr][nc];
+          fpCells.set(`${nr},${nc}`, v === 1 ? "hit" : "miss");
+        }
+      }
+    }
+
+    // Render Grid A
+    const gA = $("gridA");
+    gA.innerHTML = "";
+    gA.style.gridTemplateColumns = `repeat(${state.C}, auto)`;
+    const cellClass = state.R >= 9 ? "px sm" : "px";
+    for (let r = 0; r < state.R; r++) {
+      for (let c = 0; c < state.C; c++) {
+        const el = document.createElement("div");
+        el.className = cellClass + (state.A[r][c] ? " on" : "");
+        el.textContent = state.A[r][c] ? "1" : "";
+        const fp = fpCells.get(`${r},${c}`);
+        if (fp === "hit") el.classList.add("footprint-hit");
+        else if (fp === "miss") el.classList.add("footprint-miss");
+        if (state.inspect && state.inspect[0] === r && state.inspect[1] === c) {
+          el.classList.add("inspect-origin");
+        }
+        el.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          state.painting = state.A[r][c] ? 0 : 1;
+          state.A[r][c] = state.painting;
+          render();
+        });
+        el.addEventListener("pointerenter", () => {
+          if (state.painting !== null) {
+            state.A[r][c] = state.painting;
+            render();
+          }
+        });
+        gA.appendChild(el);
+      }
+    }
+
+    // Render SE (5x5)
+    const gSE = $("gridSE");
+    gSE.innerHTML = "";
+    gSE.style.gridTemplateColumns = "repeat(5, auto)";
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const el = document.createElement("div");
+        el.className = "px sm" + (state.se[r][c] ? " se-on" : "");
+        if (state.orig[0] === r && state.orig[1] === c) el.classList.add("origin-cell");
+        el.textContent = state.se[r][c] ? "1" : "";
+        el.addEventListener("click", () => {
+          if (state.seMode === "origin") {
+            state.orig = [r, c];
+          } else {
+            state.se[r][c] = state.se[r][c] ? 0 : 1;
+          }
+          render();
+        });
+        gSE.appendChild(el);
+      }
+    }
+
+    const sym = isSymmetricSE();
+    $("symBadge").textContent = sym ? "B̂ = B" : "B̂ ≠ B (asym)";
+    $("symBadge").className = "badge " + (sym ? "info" : "warn");
+
+    const origInB = state.se[state.orig[0]][state.orig[1]] === 1;
+    $("origBadge").textContent = origInB ? "0 ∈ B" : "0 ∉ B (external!)";
+    $("origBadge").className = "badge " + (origInB ? "ok" : "err");
+
+    // Render Output Grid
+    const gOut = $("gridOut");
+    gOut.innerHTML = "";
+    gOut.style.gridTemplateColumns = `repeat(${state.C}, auto)`;
+    for (let r = 0; r < state.R; r++) {
+      for (let c = 0; c < state.C; c++) {
+        const el = document.createElement("div");
+        el.className = cellClass + (comp.final[r][c] ? " out-on" : "");
+        if (state.showGhost && state.A[r][c]) el.classList.add("ghost-a");
+        if (state.inspect && state.inspect[0] === r && state.inspect[1] === c) el.classList.add("out-sel");
+        el.textContent = comp.final[r][c] ? "1" : "";
+        el.addEventListener("pointerenter", () => {
+          if (state.painting === null) {
+            state.inspect = [r, c];
+            render();
+          }
+        });
+        el.addEventListener("click", () => {
+          state.inspect = [r, c];
+          render();
+        });
+        gOut.appendChild(el);
+      }
+    }
+
+    // Explanation bar
+    if (state.inspect) {
+      const [ir, ic] = state.inspect;
+      const outVal = comp.final[ir][ic];
+      if (state.op === "dilate" || state.op === "erode") {
+        const isDil = state.op === "dilate";
+        let hits = 0, total = offs.length;
+        offs.forEach(({ dr, dc }) => {
+          const nr = ir + dr, nc = ic + dc;
+          const v = (nr >= 0 && nr < state.R && nc >= 0 && nc < state.C) ? state.A[nr][nc] : state.pad;
+          if (v === 1) hits++;
+        });
+        $("explainText").innerHTML =
+          `Pixel <span class="mono">z = (${ir}, ${ic})</span>: ` +
+          (isDil
+            ? `placed <span class="mono">B̂</span> overlaps <span class="mono">${hits}/${total}</span> foreground pixels (pad=${state.pad}) → <span class="mono">${outVal}</span>`
+            : `placed <span class="mono">B</span> fits <span class="mono">${hits}/${total}</span> foreground pixels (pad=${state.pad}) → <span class="mono">${outVal}</span>`);
+        $("explainBadge").textContent = outVal ? (isDil ? "HIT → 1" : "FIT → 1") : (isDil ? "NO HIT → 0" : "FAIL → 0");
+        $("explainBadge").className = "badge " + (outVal ? "ok" : "warn");
+      } else {
+        const desc = {
+          open: "Opening = (A ⊖ B) ⊕ B (removes specks/bridges, keeps bulk size)",
+          close: "Closing = (A ⊕ B) ⊖ B (fills holes/notches, keeps bulk size)",
+          openclose: "Open → Close = ((A ∘ B) ⊕ B) ⊖ B (cleans both light specks and dark holes)",
+          boundary: `Boundary β(A) = A − (A ⊖ B): A(${ir},${ic})=${state.A[ir][ic]}, eroded=${comp.mid[ir][ic]} → ${outVal}`
+        }[state.op];
+        $("explainText").innerHTML = `Pixel <span class="mono">(${ir}, ${ic})</span> · ${desc}`;
+        $("explainBadge").textContent = `OUTPUT = ${outVal}`;
+        $("explainBadge").className = "badge " + (outVal ? "ok" : "info");
+      }
+    }
+  }
+
+  window.addEventListener("pointerup", () => { state.painting = null; });
+
+  function syncButtons() {
+    for (const b of $("opBtns").querySelectorAll("button[data-op]")) {
+      b.classList.toggle("active", b.dataset.op === state.op);
+    }
+    for (const b of $("padBtns").querySelectorAll("button[data-pad]")) {
+      b.classList.toggle("active", Number(b.dataset.pad) === state.pad);
+    }
+  }
+
+  $("opBtns").addEventListener("click", e => {
+    const b = e.target.closest("button[data-op]");
+    if (!b) return;
+    state.op = b.dataset.op;
+    syncButtons();
+    render();
+  });
+
+  $("padBtns").addEventListener("click", e => {
+    const b = e.target.closest("button[data-pad]");
+    if (!b) return;
+    state.pad = Number(b.dataset.pad);
+    syncButtons();
+    render();
+  });
+
+  $("presetBtns").addEventListener("click", e => {
+    const b = e.target.closest("button[data-preset]");
+    if (!b) return;
+    const p = PRESETS[b.dataset.preset];
+    state.R = p.R;
+    state.C = p.C;
+    state.A = p.A.map(r => r.slice());
+    state.se = p.se.map(r => r.slice());
+    state.orig = p.orig.slice();
+    state.op = p.op;
+    state.pad = p.pad;
+    state.inspect = [Math.floor(p.R / 2), Math.floor(p.C / 2)];
+    syncButtons();
+    render();
+  });
+
+  $("seModeBtn").addEventListener("click", () => {
+    state.seMode = state.seMode === "paint" ? "origin" : "paint";
+    $("seModeBtn").textContent = state.seMode === "paint" ? "Mode: Paint SE" : "Mode: Move Origin";
+    $("seModeBtn").className = state.seMode === "paint" ? "sm btn-orange" : "sm btn-blue";
+  });
+
+  document.querySelectorAll("button[data-se]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const se = emptyGrid(5, 5);
+      if (btn.dataset.se === "cross") {
+        se[1][2] = 1; se[2][1] = 1; se[2][2] = 1; se[2][3] = 1; se[3][2] = 1;
+      } else if (btn.dataset.se === "sq3") {
+        for (let r = 1; r <= 3; r++) for (let c = 1; c <= 3; c++) se[r][c] = 1;
+      } else if (btn.dataset.se === "diag") {
+        se[1][1] = 1; se[2][2] = 1; se[3][3] = 1;
+      }
+      state.se = se;
+      state.orig = [2, 2];
+      render();
+    });
+  });
+
+  $("toggleGhost").addEventListener("click", () => {
+    state.showGhost = !state.showGhost;
+    $("toggleGhost").classList.toggle("active", state.showGhost);
+    render();
+  });
+
+  $("clearA").addEventListener("click", () => {
+    state.A = emptyGrid(state.R, state.C);
+    render();
+  });
+
+  syncButtons();
+  render();
+})();
+</script>
+</body>
+</html>

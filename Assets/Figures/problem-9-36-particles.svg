@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 290" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="820" height="290" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Problem 9.36: Separating Round Particles</text>
+  <text x="796" y="32" text-anchor="end" font-size="12" fill="#64748b">Equal-size disks D partitioned into (a) border-connected, (b) overlapping groups, (c) isolated disks</text>
+  <line x1="24" y1="44" x2="796" y2="44" stroke="#e2e8f0"/>
+  <rect x="24" y="58" width="182" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="115.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Input A (all particles)</text>
+  <defs><clipPath id="pclip-0"><rect x="35" y="90" width="160" height="140" rx="3"/></clipPath></defs>
+  <rect x="35" y="90" width="160" height="140" rx="3" fill="#0f172a" stroke="#334155"/>
+  <g clip-path="url(#pclip-0)">
+    <circle cx="43" cy="120" r="11" fill="#f8fafc"/>
+    <circle cx="187" cy="182" r="11" fill="#f8fafc"/>
+    <circle cx="169" cy="99" r="11" fill="#f8fafc"/>
+    <circle cx="179" cy="108" r="11" fill="#f8fafc"/>
+    <circle cx="81" cy="134" r="11" fill="#f8fafc"/>
+    <circle cx="95" cy="140" r="11" fill="#f8fafc"/>
+    <circle cx="75" cy="192" r="11" fill="#f8fafc"/>
+    <circle cx="89" cy="196" r="11" fill="#f8fafc"/>
+    <circle cx="83" cy="208" r="11" fill="#f8fafc"/>
+    <circle cx="149" cy="196" r="11" fill="#f8fafc"/>
+    <circle cx="163" cy="200" r="11" fill="#f8fafc"/>
+    <circle cx="141" cy="134" r="11" fill="#f8fafc"/>
+    <circle cx="117" cy="172" r="11" fill="#f8fafc"/>
+    <circle cx="57" cy="164" r="11" fill="#f8fafc"/>
+    <circle cx="119" cy="216" r="11" fill="#f8fafc"/>
+  </g>
+  <text x="115.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">Equal disks + overlaps + border</text>
+  <rect x="220" y="58" width="182" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="311.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">(a) Border-connected</text>
+  <defs><clipPath id="pclip-1"><rect x="231" y="90" width="160" height="140" rx="3"/></clipPath></defs>
+  <rect x="231" y="90" width="160" height="140" rx="3" fill="#0f172a" stroke="#334155"/>
+  <g clip-path="url(#pclip-1)">
+    <circle cx="239" cy="120" r="11" fill="#fbbf24"/>
+    <circle cx="383" cy="182" r="11" fill="#fbbf24"/>
+    <circle cx="365" cy="99" r="11" fill="#fbbf24"/>
+    <circle cx="375" cy="108" r="11" fill="#fbbf24"/>
+    <circle cx="277" cy="134" r="11" fill="#1e293b"/>
+    <circle cx="291" cy="140" r="11" fill="#1e293b"/>
+    <circle cx="271" cy="192" r="11" fill="#1e293b"/>
+    <circle cx="285" cy="196" r="11" fill="#1e293b"/>
+    <circle cx="279" cy="208" r="11" fill="#1e293b"/>
+    <circle cx="345" cy="196" r="11" fill="#1e293b"/>
+    <circle cx="359" cy="200" r="11" fill="#1e293b"/>
+    <circle cx="337" cy="134" r="11" fill="#1e293b"/>
+    <circle cx="313" cy="172" r="11" fill="#1e293b"/>
+    <circle cx="253" cy="164" r="11" fill="#1e293b"/>
+    <circle cx="315" cy="216" r="11" fill="#1e293b"/>
+  </g>
+  <text x="311.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">Seed at A ∩ ∂(image)</text>
+  <rect x="416" y="58" width="182" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="507.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">(b) Overlapping groups</text>
+  <defs><clipPath id="pclip-2"><rect x="427" y="90" width="160" height="140" rx="3"/></clipPath></defs>
+  <rect x="427" y="90" width="160" height="140" rx="3" fill="#0f172a" stroke="#334155"/>
+  <g clip-path="url(#pclip-2)">
+    <circle cx="435" cy="120" r="11" fill="#1e293b"/>
+    <circle cx="579" cy="182" r="11" fill="#1e293b"/>
+    <circle cx="561" cy="99" r="11" fill="#1e293b"/>
+    <circle cx="571" cy="108" r="11" fill="#1e293b"/>
+    <circle cx="473" cy="134" r="11" fill="#f87171"/>
+    <circle cx="487" cy="140" r="11" fill="#f87171"/>
+    <circle cx="467" cy="192" r="11" fill="#f87171"/>
+    <circle cx="481" cy="196" r="11" fill="#f87171"/>
+    <circle cx="475" cy="208" r="11" fill="#f87171"/>
+    <circle cx="541" cy="196" r="11" fill="#f87171"/>
+    <circle cx="555" cy="200" r="11" fill="#f87171"/>
+    <circle cx="533" cy="134" r="11" fill="#1e293b"/>
+    <circle cx="509" cy="172" r="11" fill="#1e293b"/>
+    <circle cx="449" cy="164" r="11" fill="#1e293b"/>
+    <circle cx="511" cy="216" r="11" fill="#1e293b"/>
+    <circle cx="473" cy="134" r="2" fill="#0f172a"/>
+    <circle cx="487" cy="140" r="2" fill="#0f172a"/>
+    <circle cx="467" cy="192" r="2" fill="#0f172a"/>
+    <circle cx="481" cy="196" r="2" fill="#0f172a"/>
+    <circle cx="475" cy="208" r="2" fill="#0f172a"/>
+    <circle cx="541" cy="196" r="2" fill="#0f172a"/>
+    <circle cx="555" cy="200" r="2" fill="#0f172a"/>
+  </g>
+  <text x="507.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">Erode by D → >1 pt residue</text>
+  <rect x="612" y="58" width="182" height="212" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="703.0" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">(c) Isolated disks</text>
+  <defs><clipPath id="pclip-3"><rect x="623" y="90" width="160" height="140" rx="3"/></clipPath></defs>
+  <rect x="623" y="90" width="160" height="140" rx="3" fill="#0f172a" stroke="#334155"/>
+  <g clip-path="url(#pclip-3)">
+    <circle cx="631" cy="120" r="11" fill="#1e293b"/>
+    <circle cx="775" cy="182" r="11" fill="#1e293b"/>
+    <circle cx="757" cy="99" r="11" fill="#1e293b"/>
+    <circle cx="767" cy="108" r="11" fill="#1e293b"/>
+    <circle cx="669" cy="134" r="11" fill="#1e293b"/>
+    <circle cx="683" cy="140" r="11" fill="#1e293b"/>
+    <circle cx="663" cy="192" r="11" fill="#1e293b"/>
+    <circle cx="677" cy="196" r="11" fill="#1e293b"/>
+    <circle cx="671" cy="208" r="11" fill="#1e293b"/>
+    <circle cx="737" cy="196" r="11" fill="#1e293b"/>
+    <circle cx="751" cy="200" r="11" fill="#1e293b"/>
+    <circle cx="729" cy="134" r="11" fill="#4ade80"/>
+    <circle cx="705" cy="172" r="11" fill="#4ade80"/>
+    <circle cx="645" cy="164" r="11" fill="#4ade80"/>
+    <circle cx="707" cy="216" r="11" fill="#4ade80"/>
+  </g>
+  <text x="703.0" y="258" text-anchor="middle" font-size="10.2" fill="#475569">A − (a) − (b)</text>
+</svg>

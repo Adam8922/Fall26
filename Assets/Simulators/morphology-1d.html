@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1D Morphological Operator Simulator</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 860px; }
+  .section-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button.sm {
+    padding: 6px 12px;
+    min-height: 32px;
+    font-size: 13px;
+  }
+  .editors {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 700px) {
+    .editors { grid-template-columns: 1fr; }
+  }
+  .editor-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .editor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .bits-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: flex-start;
+  }
+  .bit-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .bit-idx {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .bit-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 15px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    color: var(--muted);
+  }
+  .bit-btn.one {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+  .bit-btn.se-one {
+    background: var(--orange-bg);
+    color: var(--orange);
+    border-color: var(--orange);
+  }
+  .orig-btn {
+    width: 24px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+  }
+  .orig-btn.is-orig {
+    background: var(--red-bg);
+    color: var(--red);
+    border-color: var(--red);
+  }
+
+  /* Sliding stage */
+  .stage {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-x: auto;
+  }
+  .tape-grid {
+    display: grid;
+    gap: 4px;
+    align-items: center;
+    width: max-content;
+    margin: 0 auto;
+  }
+  .tape-lbl {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    padding-right: 10px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cell {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    color: var(--muted);
+    position: relative;
+    transition: transform .12s, border-color .12s, background .12s;
+  }
+  .cell.ghost {
+    border-style: dashed;
+    opacity: 0.65;
+    font-size: 12px;
+  }
+  .cell.one {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+  .cell.in-win {
+    box-shadow: 0 0 0 2px var(--orange);
+  }
+  .cell.at-origin {
+    box-shadow: 0 0 0 2px var(--red);
+  }
+  .cell.se-slot {
+    background: transparent;
+    border-color: transparent;
+    color: transparent;
+  }
+  .cell.se-active {
+    background: var(--orange-bg);
+    color: var(--orange);
+    border: 1px solid var(--orange);
+  }
+  .cell.se-zero {
+    background: var(--chip);
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    opacity: 0.7;
+  }
+  .cell.se-origin::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  .cell.out-cell {
+    cursor: pointer;
+  }
+  .cell.out-done.one {
+    background: var(--green-bg);
+    color: var(--green);
+    border-color: var(--green);
+  }
+  .cell.out-done.zero {
+    background: var(--chip);
+    color: var(--text);
+  }
+  .cell.out-curr {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px var(--red);
+  }
+  .cell.out-pending {
+    opacity: 0.45;
+  }
+  .idx-cell {
+    width: 34px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .explain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="ctrl-row">
+    <div class="seg" id="opBtns" role="group" aria-label="Morphological operator">
+      <button type="button" data-op="dilate" class="active">Dilation (f ⊕ B)</button>
+      <button type="button" data-op="erode">Erosion (f ⊖ B)</button>
+      <button type="button" data-op="open">Opening (f ∘ B)</button>
+      <button type="button" data-op="close">Closing (f • B)</button>
+    </div>
+    <div class="seg" id="borderBtns" role="group" aria-label="Border convention">
+      <span class="section-lbl">Border:</span>
+      <button type="button" data-border="ignore" class="sm active">Ignore overhang</button>
+      <button type="button" data-border="pad0" class="sm">Pad 0</button>
+      <button type="button" data-border="pad1" class="sm">Pad 1</button>
+    </div>
+  </div>
+
+  <div class="editors">
+    <div class="editor-card">
+      <div class="editor-head">
+        <span class="section-lbl">Input signal f (click bits to toggle)</span>
+        <div class="seg">
+          <button type="button" id="sigPreset" class="sm">Lecture Ex</button>
+          <button type="button" id="sigRand" class="sm">Random</button>
+          <button type="button" id="sigMinus" class="sm">−len</button>
+          <button type="button" id="sigPlus" class="sm">+len</button>
+        </div>
+      </div>
+      <div class="bits-row" id="sigEditor"></div>
+    </div>
+
+    <div class="editor-card">
+      <div class="editor-head">
+        <span class="section-lbl">SE B &amp; origin (red dot)</span>
+        <div class="seg">
+          <span id="symBadge" class="badge info" style="padding:3px 9px;font-size:11px;">B̂ = B</span>
+          <button type="button" id="seMinus" class="sm">−len</button>
+          <button type="button" id="sePlus" class="sm">+len</button>
+        </div>
+      </div>
+      <div class="bits-row" id="seEditor"></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="ctrl-row">
+      <div class="seg">
+        <button type="button" id="btnReset" class="sm">Reset</button>
+        <button type="button" id="btnPrev" class="sm">◀ Prev</button>
+        <button type="button" id="btnPlay" class="sm btn-blue">▶ Play</button>
+        <button type="button" id="btnNext" class="sm">Next ▶</button>
+        <button type="button" id="btnAll" class="sm btn-green">Fill All</button>
+      </div>
+      <span class="field-sub">Click any output cell below to inspect that position</span>
+    </div>
+
+    <div id="tapeMount"></div>
+
+    <div class="explain">
+      <div id="explainText"></div>
+      <div id="explainBadge" class="badge ok"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    signal: [1, 0, 0, 0, 1, 1, 1, 0, 1, 1],
+    se: [1, 1, 1],
+    origin: 1,
+    op: "dilate",      // dilate | erode | open | close
+    border: "ignore",  // ignore | pad0 | pad1
+    step: 0,           // 0 .. totalSteps - 1
+    filledUpTo: 0,     // highest step revealed (0 .. totalSteps - 1)
+    playing: false,
+    timer: null
+  };
+
+  function getOffsets(reflect) {
+    const offs = [];
+    for (let k = 0; k < state.se.length; k++) {
+      const d = k - state.origin;
+      offs.push({
+        k,
+        d: reflect ? -d : d,
+        active: state.se[k] === 1,
+        isOrigin: k === state.origin
+      });
+    }
+    // Sort by d ascending for left-to-right alignment display
+    offs.sort((a, b) => a.d - b.d);
+    return offs;
+  }
+
+  function isSymmetric() {
+    const L = state.se.length;
+    for (let k = 0; k < L; k++) {
+      const d = k - state.origin;
+      const mirrorIdx = state.origin - d;
+      const mirrorVal = (mirrorIdx >= 0 && mirrorIdx < L) ? state.se[mirrorIdx] : 0;
+      if (state.se[k] !== mirrorVal) return false;
+    }
+    return true;
+  }
+
+  function evalAt(arr, i, mode) {
+    // mode: "dilate" uses reflected SE; "erode" uses unreflected SE
+    const reflect = (mode === "dilate");
+    const offs = getOffsets(reflect);
+    const activeOffs = offs.filter(o => o.active);
+    if (activeOffs.length === 0) {
+      return { val: 0, samples: [], reason: "SE has no 1s" };
+    }
+    const samples = [];
+    let inBoundsCount = 0;
+    for (const o of activeOffs) {
+      const idx = i + o.d;
+      if (idx >= 0 && idx < arr.length) {
+        inBoundsCount++;
+        samples.push({ d: o.d, idx, inBounds: true, v: arr[idx] });
+      } else {
+        if (state.border === "ignore") {
+          samples.push({ d: o.d, idx, inBounds: false, v: null });
+        } else {
+          const pv = state.border === "pad1" ? 1 : 0;
+          samples.push({ d: o.d, idx, inBounds: false, v: pv });
+        }
+      }
+    }
+    let val = 0;
+    if (mode === "dilate") {
+      val = samples.some(s => s.v === 1) ? 1 : 0;
+    } else {
+      const checked = samples.filter(s => s.v !== null);
+      if (checked.length === 0) val = 0;
+      else val = checked.every(s => s.v === 1) ? 1 : 0;
+    }
+    return { val, samples, offs };
+  }
+
+  function computeAll() {
+    const N = state.signal.length;
+    if (state.op === "dilate" || state.op === "erode") {
+      const out = [];
+      for (let i = 0; i < N; i++) out.push(evalAt(state.signal, i, state.op).val);
+      return { pass1Op: state.op, pass1: out, pass2Op: null, pass2: null, totalSteps: N };
+    }
+    const p1 = state.op === "open" ? "erode" : "dilate";
+    const p2 = state.op === "open" ? "dilate" : "erode";
+    const mid = [];
+    for (let i = 0; i < N; i++) mid.push(evalAt(state.signal, i, p1).val);
+    const fin = [];
+    for (let i = 0; i < N; i++) fin.push(evalAt(mid, i, p2).val);
+    return { pass1Op: p1, pass1: mid, pass2Op: p2, pass2: fin, totalSteps: 2 * N };
+  }
+
+  function stopPlay() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    state.playing = false;
+    $("btnPlay").textContent = "▶ Play";
+  }
+
+  function startPlay() {
+    const comp = computeAll();
+    if (state.step >= comp.totalSteps - 1) {
+      state.step = 0;
+      state.filledUpTo = 0;
+    }
+    state.playing = true;
+    $("btnPlay").textContent = "⏸ Pause";
+    render();
+    state.timer = setInterval(() => {
+      const c = computeAll();
+      if (state.step < c.totalSteps - 1) {
+        state.step++;
+        if (state.step > state.filledUpTo) state.filledUpTo = state.step;
+        render();
+      } else {
+        stopPlay();
+        render();
+      }
+    }, 650);
+  }
+
+  function renderEditors() {
+    const sigEl = $("sigEditor");
+    sigEl.innerHTML = "";
+    state.signal.forEach((v, i) => {
+      const col = document.createElement("div");
+      col.className = "bit-col";
+      const idx = document.createElement("div");
+      idx.className = "bit-idx";
+      idx.textContent = i;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bit-btn" + (v === 1 ? " one" : "");
+      btn.textContent = v;
+      btn.title = `Toggle f[${i}]`;
+      btn.addEventListener("click", () => {
+        stopPlay();
+        state.signal[i] = v ? 0 : 1;
+        state.filledUpTo = Math.max(state.filledUpTo, state.step);
+        render();
+      });
+      col.append(idx, btn);
+      sigEl.appendChild(col);
+    });
+
+    const seEl = $("seEditor");
+    seEl.innerHTML = "";
+    state.se.forEach((v, k) => {
+      const col = document.createElement("div");
+      col.className = "bit-col";
+      const idx = document.createElement("div");
+      idx.className = "bit-idx";
+      idx.textContent = k - state.origin;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bit-btn" + (v === 1 ? " se-one" : "");
+      btn.textContent = v;
+      btn.title = `Toggle B[${k}]`;
+      btn.addEventListener("click", () => {
+        stopPlay();
+        state.se[k] = v ? 0 : 1;
+        render();
+      });
+      const ob = document.createElement("button");
+      ob.type = "button";
+      ob.className = "orig-btn" + (k === state.origin ? " is-orig" : "");
+      ob.textContent = k === state.origin ? "●" : "○";
+      ob.title = "Set SE origin here";
+      ob.addEventListener("click", () => {
+        stopPlay();
+        state.origin = k;
+        render();
+      });
+      col.append(idx, btn, ob);
+      seEl.appendChild(col);
+    });
+
+    const sym = isSymmetric();
+    const badge = $("symBadge");
+    badge.textContent = sym ? "B̂ = B (symmetric)" : "B̂ ≠ B (asymmetric)";
+    badge.className = "badge " + (sym ? "info" : "warn");
+  }
+
+  function renderStage() {
+    const N = state.signal.length;
+    const comp = computeAll();
+    if (state.step >= comp.totalSteps) state.step = comp.totalSteps - 1;
+    if (state.filledUpTo >= comp.totalSteps) state.filledUpTo = comp.totalSteps - 1;
+
+    const isTwoStage = comp.pass2 !== null;
+    const inPass2 = isTwoStage && state.step >= N;
+    const activePass = inPass2 ? 2 : 1;
+    const cursor = inPass2 ? state.step - N : state.step;
+    const activeOp = inPass2 ? comp.pass2Op : comp.pass1Op;
+    const srcArr = inPass2 ? comp.pass1 : state.signal;
+    const reflect = (activeOp === "dilate");
+    const offs = getOffsets(reflect);
+    const minD = Math.min(...offs.map(o => o.d), 0);
+    const maxD = Math.max(...offs.map(o => o.d), 0);
+
+    // Extra ghost columns on left/right so overhang is visually obvious
+    const padLeft = Math.max(1, -minD);
+    const padRight = Math.max(1, maxD);
+    const totalCols = padLeft + N + padRight;
+
+    const mount = $("tapeMount");
+    mount.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "tape-grid";
+    grid.style.gridTemplateColumns = `auto repeat(${totalCols}, 34px)`;
+
+    const addLabel = (txt) => {
+      const d = document.createElement("div");
+      d.className = "tape-lbl";
+      d.textContent = txt;
+      grid.appendChild(d);
+    };
+
+    // Row 0: indices
+    addLabel("index");
+    for (let col = -padLeft; col < N + padRight; col++) {
+      const ic = document.createElement("div");
+      ic.className = "idx-cell";
+      ic.textContent = (col >= 0 && col < N) ? col : "";
+      grid.appendChild(ic);
+    }
+
+    // Row 1: input signal f (or source of pass 1)
+    addLabel(isTwoStage ? "f (input)" : "f");
+    for (let col = -padLeft; col < N + padRight; col++) {
+      const c = document.createElement("div");
+      const inB = col >= 0 && col < N;
+      let valTxt = "";
+      if (inB) {
+        valTxt = String(state.signal[col]);
+        c.className = "cell" + (state.signal[col] === 1 ? " one" : "");
+      } else {
+        c.className = "cell ghost";
+        valTxt = state.border === "ignore" ? "−" : (state.border === "pad1" ? "1" : "0");
+      }
+      if (activePass === 1) {
+        const d = col - cursor;
+        const matchOff = offs.find(o => o.d === d);
+        if (matchOff && matchOff.active) c.classList.add("in-win");
+        if (d === 0) c.classList.add("at-origin");
+      }
+      c.textContent = valTxt;
+      grid.appendChild(c);
+    }
+
+    const appendWindowRow = (labelTxt) => {
+      addLabel(labelTxt);
+      for (let col = -padLeft; col < N + padRight; col++) {
+        const c = document.createElement("div");
+        const d = col - cursor;
+        const matchOff = offs.find(o => o.d === d);
+        if (matchOff) {
+          c.className = "cell " + (matchOff.active ? "se-active" : "se-zero");
+          if (matchOff.isOrigin) c.classList.add("se-origin");
+          c.textContent = matchOff.active ? "1" : "0";
+        } else {
+          c.className = "cell se-slot";
+        }
+        grid.appendChild(c);
+      }
+    };
+
+    if (!isTwoStage) {
+      appendWindowRow(reflect ? "B̂ window" : "B window");
+      // Output row g
+      addLabel(state.op === "dilate" ? "f ⊕ B" : "f ⊖ B");
+      for (let col = -padLeft; col < N + padRight; col++) {
+        const c = document.createElement("div");
+        if (col >= 0 && col < N) {
+          const revealed = col <= state.filledUpTo;
+          const val = comp.pass1[col];
+          c.className = "cell out-cell " + (revealed ? ("out-done " + (val === 1 ? "one" : "zero")) : "out-pending");
+          if (col === cursor) c.classList.add("out-curr");
+          c.textContent = revealed ? String(val) : "?";
+          c.title = `Inspect i = ${col}`;
+          c.addEventListener("click", () => {
+            stopPlay();
+            state.step = col;
+            if (col > state.filledUpTo) state.filledUpTo = col;
+            render();
+          });
+        } else {
+          c.className = "cell se-slot";
+        }
+        grid.appendChild(c);
+      }
+    } else {
+      // Two-stage: Pass 1 window (if inPass1), Pass 1 row (u), Pass 2 window (if inPass2), Pass 2 row (final)
+      if (activePass === 1) {
+        appendWindowRow(comp.pass1Op === "dilate" ? "B̂ (pass 1)" : "B (pass 1)");
+      }
+      addLabel(comp.pass1Op === "erode" ? "u = f ⊖ B" : "u = f ⊕ B");
+      for (let col = -padLeft; col < N + padRight; col++) {
+        const c = document.createElement("div");
+        if (col >= 0 && col < N) {
+          const revealed = col <= state.filledUpTo;
+          const val = comp.pass1[col];
+          c.className = "cell out-cell " + (revealed ? ("out-done " + (val === 1 ? "one" : "zero")) : "out-pending");
+          if (activePass === 1 && col === cursor) c.classList.add("out-curr");
+          if (activePass === 2) {
+            const d = col - cursor;
+            const matchOff = offs.find(o => o.d === d);
+            if (matchOff && matchOff.active) c.classList.add("in-win");
+            if (d === 0) c.classList.add("at-origin");
+          }
+          c.textContent = revealed ? String(val) : "?";
+          c.title = `Inspect Pass 1 at i = ${col}`;
+          c.addEventListener("click", () => {
+            stopPlay();
+            state.step = col;
+            if (col > state.filledUpTo) state.filledUpTo = col;
+            render();
+          });
+        } else if (activePass === 2) {
+          c.className = "cell ghost";
+          c.textContent = state.border === "ignore" ? "−" : (state.border === "pad1" ? "1" : "0");
+        } else {
+          c.className = "cell se-slot";
+        }
+        grid.appendChild(c);
+      }
+      if (activePass === 2) {
+        appendWindowRow(comp.pass2Op === "dilate" ? "B̂ (pass 2)" : "B (pass 2)");
+      }
+      addLabel(state.op === "open" ? "f ∘ B" : "f • B");
+      for (let col = -padLeft; col < N + padRight; col++) {
+        const c = document.createElement("div");
+        if (col >= 0 && col < N) {
+          const globalIdx = N + col;
+          const revealed = globalIdx <= state.filledUpTo;
+          const val = comp.pass2[col];
+          c.className = "cell out-cell " + (revealed ? ("out-done " + (val === 1 ? "one" : "zero")) : "out-pending");
+          if (activePass === 2 && col === cursor) c.classList.add("out-curr");
+          c.textContent = revealed ? String(val) : "?";
+          c.title = `Inspect Pass 2 at i = ${col}`;
+          c.addEventListener("click", () => {
+            stopPlay();
+            state.step = globalIdx;
+            if (globalIdx > state.filledUpTo) state.filledUpTo = globalIdx;
+            render();
+          });
+        } else {
+          c.className = "cell se-slot";
+        }
+        grid.appendChild(c);
+      }
+    }
+
+    mount.appendChild(grid);
+
+    // Explanation bar
+    const ev = evalAt(srcArr, cursor, activeOp);
+    const seen = ev.samples.map(s => s.v === null ? "−" : String(s.v)).join(", ");
+    const testWord = activeOp === "dilate" ? "any 1?" : "all 1s?";
+    const passTag = isTwoStage ? `Pass ${activePass}/2 (${activeOp}) · ` : "";
+    const outName = isTwoStage ? (activePass === 1 ? "u" : "g") : "g";
+    $("explainText").innerHTML =
+      `<span>${passTag}<span class="mono">i = ${cursor}</span>: under ${reflect ? "B̂" : "B"} → <span class="mono">(${seen || "∅"})</span> · ${testWord} → <span class="mono">${outName}[${cursor}] = ${ev.val}</span></span>`;
+
+    const eb = $("explainBadge");
+    eb.textContent = ev.val === 1
+      ? (activeOp === "dilate" ? "HIT → 1" : "FIT → 1")
+      : (activeOp === "dilate" ? "NO HIT → 0" : "FAIL → 0");
+    eb.className = "badge " + (ev.val === 1 ? "ok" : "warn");
+  }
+
+  function render() {
+    renderEditors();
+    renderStage();
+  }
+
+  // Wire controls
+  $("opBtns").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-op]");
+    if (!btn) return;
+    stopPlay();
+    state.op = btn.dataset.op;
+    for (const b of $("opBtns").querySelectorAll("button")) {
+      b.classList.toggle("active", b === btn);
+    }
+    const c = computeAll();
+    state.step = 0;
+    state.filledUpTo = 0;
+    render();
+  });
+
+  $("borderBtns").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-border]");
+    if (!btn) return;
+    stopPlay();
+    state.border = btn.dataset.border;
+    for (const b of $("borderBtns").querySelectorAll("button")) {
+      b.classList.toggle("active", b === btn);
+    }
+    render();
+  });
+
+  $("sigPreset").addEventListener("click", () => {
+    stopPlay();
+    state.signal = [1, 0, 0, 0, 1, 1, 1, 0, 1, 1];
+    state.se = [1, 1, 1];
+    state.origin = 1;
+    state.step = 0;
+    state.filledUpTo = 0;
+    render();
+  });
+
+  $("sigRand").addEventListener("click", () => {
+    stopPlay();
+    state.signal = state.signal.map(() => (Math.random() < 0.55 ? 1 : 0));
+    state.step = 0;
+    state.filledUpTo = 0;
+    render();
+  });
+
+  $("sigMinus").addEventListener("click", () => {
+    if (state.signal.length <= 5) return;
+    stopPlay();
+    state.signal.pop();
+    const c = computeAll();
+    state.step = Math.min(state.step, c.totalSteps - 1);
+    state.filledUpTo = Math.min(state.filledUpTo, c.totalSteps - 1);
+    render();
+  });
+
+  $("sigPlus").addEventListener("click", () => {
+    if (state.signal.length >= 14) return;
+    stopPlay();
+    state.signal.push(Math.random() < 0.5 ? 1 : 0);
+    render();
+  });
+
+  $("seMinus").addEventListener("click", () => {
+    if (state.se.length <= 1) return;
+    stopPlay();
+    state.se.pop();
+    if (state.origin >= state.se.length) state.origin = state.se.length - 1;
+    render();
+  });
+
+  $("sePlus").addEventListener("click", () => {
+    if (state.se.length >= 5) return;
+    stopPlay();
+    state.se.push(1);
+    render();
+  });
+
+  $("btnReset").addEventListener("click", () => {
+    stopPlay();
+    state.step = 0;
+    state.filledUpTo = 0;
+    render();
+  });
+
+  $("btnPrev").addEventListener("click", () => {
+    stopPlay();
+    if (state.step > 0) state.step--;
+    render();
+  });
+
+  $("btnNext").addEventListener("click", () => {
+    stopPlay();
+    const c = computeAll();
+    if (state.step < c.totalSteps - 1) {
+      state.step++;
+      if (state.step > state.filledUpTo) state.filledUpTo = state.step;
+    }
+    render();
+  });
+
+  $("btnPlay").addEventListener("click", () => {
+    if (state.playing) stopPlay();
+    else startPlay();
+  });
+
+  $("btnAll").addEventListener("click", () => {
+    stopPlay();
+    const c = computeAll();
+    state.filledUpTo = c.totalSteps - 1;
+    state.step = c.totalSteps - 1;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
