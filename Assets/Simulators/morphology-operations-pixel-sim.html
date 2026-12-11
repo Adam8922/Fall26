@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morphological Operations — Pixel Image Simulator</title>
+<style>
+  :root {
+    --inner: transparent;
+    --chip: #e9ebef;
+    --chip-h: #dfe2e7;
+    --line: #d8dbe2;
+    --text: #24262b;
+    --muted: #656b76;
+    --accent: #2563eb;
+    --accent-ink: #ffffff;
+    --green: #16a34a;
+    --blue: #2563eb;
+    --red: #dc2626;
+    --r: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --chip: #1c1d21;
+      --chip-h: #282a30;
+      --line: #2e3138;
+      --text: #ececee;
+      --muted: #9a9aa2;
+      --accent: #60a5fa;
+      --accent-ink: #0f172a;
+      --green: #4ade80;
+      --blue: #60a5fa;
+      --red: #f87171;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { background: transparent !important; margin: 0; padding: 4px; color: var(--text); font: 13px/1.4 Inter, system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 7px; }
+  .tabs {
+    display: flex; flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; border-bottom: none; padding-bottom: 2px;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto; white-space: nowrap;
+    border: none; background: var(--chip); color: var(--muted); min-height: 34px; touch-action: manipulation;
+    border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .tab-btn:hover { background: var(--chip-h); color: var(--text); }
+  .tab-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    border: none; padding: 2px 0;
+  }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  select, button.sm {
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--text);
+    background: var(--chip); border: none; border-radius: 999px; min-height: 32px; touch-action: manipulation;
+    padding: 4px 10px; cursor: pointer; white-space: nowrap;
+  }
+  button.sm:hover, select:hover { background: var(--chip-h); }
+  button.sm.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .se-preview { display: grid; gap: 1.5px; }
+  .se-cell { width: 11px; height: 11px; border-radius: 2px; border: 1px solid var(--line); background: var(--chip); }
+  .se-cell.fg { background: var(--blue); border-color: var(--blue); }
+  .se-cell.bg { background: var(--red); border-color: var(--red); }
+  .formula-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    background: var(--chip); padding: 3px 8px; border-radius: 7px; font-weight: 600; white-space: nowrap;
+  }
+  .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+  @media (max-width: 480px) { .workspace { grid-template-columns: 1fr; } canvas.px-canvas { max-width: 100%; } }
+  .card {
+    border: none; padding: 4px 0;
+    display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+  .card-title { font-size: 12.5px; font-weight: 700; }
+  .canvas-box {
+    display: flex; justify-content: center; align-items: center;
+    background: transparent; border: none; padding: 0;
+  }
+  canvas.px-canvas {
+    width: 100%; max-width: 210px; aspect-ratio: 1 / 1;
+    image-rendering: pixelated; border-radius: 8px; display: block;
+  }
+  .stats { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted); align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs" id="opTabs">
+    <button class="tab-btn active" data-op="dilation">Dilation A⊕B</button>
+    <button class="tab-btn" data-op="erosion">Erosion A⊖B</button>
+    <button class="tab-btn" data-op="opening">Opening A∘B</button>
+    <button class="tab-btn" data-op="closing">Closing A•B</button>
+    <button class="tab-btn" data-op="hitmiss">Hit-or-Miss</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="group">
+      <span class="lbl">Image:</span>
+      <select id="presetSelect">
+        <option value="text">Broken Text</option>
+        <option value="fingerprint">Fingerprint</option>
+        <option value="cells">Cells &amp; Holes</option>
+        <option value="pcb">PCB Traces</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <span class="lbl">SE:</span>
+      <select id="seSelect"></select>
+      <div class="se-preview" id="sePreview"></div>
+    </div>
+
+    <div class="group">
+      <span class="formula-pill" id="formulaText">A ⊕ B</span>
+      <button class="sm" id="diffToggle">Diff Overlay</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Input A (72×72)</span>
+        <span class="stats" id="inStats">0 px</span>
+      </div>
+      <div class="canvas-box">
+        <canvas id="inCanvas" class="px-canvas" width="288" height="288"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title" id="outTitle">Output: Dilation</span>
+        <div class="group" id="stageGroup" style="display:none">
+          <button class="sm" id="stage1Btn">1</button>
+          <button class="sm active" id="stage2Btn">Final</button>
+        </div>
+        <span class="stats" id="outStats">0 px</span>
+      </div>
+      <div class="canvas-box">
+        <canvas id="outCanvas" class="px-canvas" width="288" height="288"></canvas>
+      </div>
+      <div class="legend" id="diffLegend" style="display:none">
+        <span><span class="dot" style="background:#22c55e"></span>Added</span>
+        <span><span class="dot" style="background:#ef4444"></span>Removed</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const N = 72;
+  const SCALE = 4;
+  let currentOp = "dilation";
+  let showDiff = false;
+  let stage = 2;
+  let gridA = new Uint8Array(N * N);
+
+  const SE_PRESETS = {
+    cross3: { name: "3×3 Cross", size: 3, mat: [0,1,0, 1,1,1, 0,1,0] },
+    sq3:    { name: "3×3 Square", size: 3, mat: [1,1,1, 1,1,1, 1,1,1] },
+    disk5:  { name: "5×5 Disk", size: 5, mat: [0,1,1,1,0, 1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1, 0,1,1,1,0] },
+    horiz5: { name: "5×1 Horiz", size: 5, mat: [0,0,0,0,0, 0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0, 0,0,0,0,0] },
+    vert5:  { name: "1×5 Vert", size: 5, mat: [0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0] }
+  };
+
+  const HM_PRESETS = {
+    iso:    { name: "Isolated Px", size: 3, mat: [2,2,2, 2,1,2, 2,2,2] },
+    corner: { name: "TL Corner", size: 3, mat: [2,2,2, 2,1,1, 2,1,0] },
+    endpt:  { name: "Endpoint", size: 3, mat: [2,2,2, 1,1,2, 2,2,2] },
+    block2: { name: "2×2 Block", size: 4, mat: [2,2,2,2, 2,1,1,2, 2,1,1,2, 2,2,2,2] }
+  };
+
+  const inCanvas = document.getElementById("inCanvas");
+  const outCanvas = document.getElementById("outCanvas");
+  const inCtx = inCanvas.getContext("2d");
+  const outCtx = outCanvas.getContext("2d");
+  const seSelect = document.getElementById("seSelect");
+  const sePreview = document.getElementById("sePreview");
+  const presetSelect = document.getElementById("presetSelect");
+  const formulaText = document.getElementById("formulaText");
+  const outTitle = document.getElementById("outTitle");
+  const stageGroup = document.getElementById("stageGroup");
+  const stage1Btn = document.getElementById("stage1Btn");
+  const stage2Btn = document.getElementById("stage2Btn");
+  const diffLegend = document.getElementById("diffLegend");
+
+  function setPx(arr, x, y, v = 1) {
+    if (x >= 0 && x < N && y >= 0 && y < N) arr[y * N + x] = v;
+  }
+  function drawRect(arr, x, y, w, h, v = 1) {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) setPx(arr, i, j, v);
+  }
+  function drawCircle(arr, cx, cy, r, v = 1) {
+    for (let j = -r; j <= r; j++)
+      for (let i = -r; i <= r; i++)
+        if (i * i + j * j <= r * r) setPx(arr, cx + i, cy + j, v);
+  }
+
+  function makePreset(name) {
+    const a = new Uint8Array(N * N);
+    if (name === "text") {
+      for (let y = 16; y <= 54; y++) {
+        const dx = Math.round((54 - y) * 0.35);
+        drawRect(a, 18 + dx - 1, y, 3, 1, 1);
+        drawRect(a, 24 - dx + 6, y, 3, 1, 1);
+      }
+      drawRect(a, 15, 39, 14, 3, 1);
+      drawRect(a, 42, 16, 4, 39, 1);
+      drawRect(a, 42, 16, 16, 4, 1);
+      drawRect(a, 42, 33, 15, 4, 1);
+      drawRect(a, 42, 51, 16, 4, 1);
+      drawCircle(a, 57, 25, 8, 1); drawCircle(a, 56, 25, 4, 0);
+      drawCircle(a, 57, 43, 8, 1); drawCircle(a, 56, 43, 4, 0);
+      drawRect(a, 10, 29, 55, 2, 0);
+      drawRect(a, 10, 46, 55, 1, 0);
+      [[8,12],[65,14],[12,62],[62,64],[36,10],[35,60]].forEach(([x,y]) => setPx(a, x, y, 1));
+    } else if (name === "fingerprint") {
+      for (let y = 8; y < 64; y++) {
+        for (let x = 10; x < 62; x++) {
+          const dx = x - 36, dy = (y - 36) * 0.78;
+          const r = Math.hypot(dx, dy);
+          if (r < 25 && Math.sin(r * 1.15) > 0.15) setPx(a, x, y, 1);
+        }
+      }
+      drawRect(a, 24, 24, 3, 2, 0);
+      drawRect(a, 42, 42, 2, 3, 0);
+      drawRect(a, 34, 18, 2, 3, 0);
+      [[10,10],[60,12],[14,62],[58,60],[6,35],[66,38]].forEach(([x,y]) => setPx(a, x, y, 1));
+    } else if (name === "cells") {
+      drawCircle(a, 22, 24, 13, 1);
+      drawCircle(a, 20, 22, 3, 0);
+      drawCircle(a, 26, 27, 2, 0);
+      drawCircle(a, 50, 26, 11, 1);
+      drawRect(a, 33, 24, 8, 2, 1);
+      drawCircle(a, 38, 52, 13, 1);
+      drawRect(a, 36, 39, 3, 9, 0);
+      drawRect(a, 10, 52, 2, 2, 1);
+      drawRect(a, 58, 56, 2, 2, 1);
+      setPx(a, 60, 10, 1);
+      setPx(a, 12, 10, 1);
+    } else if (name === "pcb") {
+      drawRect(a, 8, 18, 22, 4, 1);
+      drawRect(a, 33, 18, 28, 4, 1);
+      drawCircle(a, 62, 20, 5, 1);
+      drawRect(a, 12, 36, 46, 4, 1);
+      drawRect(a, 34, 40, 2, 12, 1);
+      drawRect(a, 14, 52, 18, 5, 1);
+      drawRect(a, 44, 52, 18, 5, 1);
+      [[10,10],[50,10],[22,64],[64,62]].forEach(([x,y]) => setPx(a, x, y, 1));
+    }
+    return a;
+  }
+
+  function getSEOffsets() {
+    const key = seSelect.value;
+    const obj = currentOp === "hitmiss" ? HM_PRESETS[key] : SE_PRESETS[key];
+    const s = obj.size;
+    const half = Math.floor(s / 2);
+    const fg = [], bg = [];
+    for (let r = 0; r < s; r++) {
+      for (let c = 0; c < s; c++) {
+        const v = obj.mat[r * s + c];
+        if (v === 1) fg.push([c - half, r - half]);
+        else if (v === 2) bg.push([c - half, r - half]);
+      }
+    }
+    return { obj, fg, bg };
+  }
+
+  function dilate(src, fg) {
+    const out = new Uint8Array(N * N);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        let hit = 0;
+        for (let k = 0; k < fg.length; k++) {
+          const nx = x - fg[k][0], ny = y - fg[k][1];
+          if (nx >= 0 && nx < N && ny >= 0 && ny < N && src[ny * N + nx]) { hit = 1; break; }
+        }
+        out[y * N + x] = hit;
+      }
+    }
+    return out;
+  }
+
+  function erode(src, fg) {
+    const out = new Uint8Array(N * N);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        let fit = 1;
+        for (let k = 0; k < fg.length; k++) {
+          const nx = x + fg[k][0], ny = y + fg[k][1];
+          if (nx < 0 || nx >= N || ny < 0 || ny >= N || !src[ny * N + nx]) { fit = 0; break; }
+        }
+        out[y * N + x] = fit;
+      }
+    }
+    return out;
+  }
+
+  function hitOrMiss(src, fg, bg) {
+    const out = new Uint8Array(N * N);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        let ok = 1;
+        for (let k = 0; k < fg.length; k++) {
+          const nx = x + fg[k][0], ny = y + fg[k][1];
+          if (nx < 0 || nx >= N || ny < 0 || ny >= N || !src[ny * N + nx]) { ok = 0; break; }
+        }
+        if (ok) {
+          for (let k = 0; k < bg.length; k++) {
+            const nx = x + bg[k][0], ny = y + bg[k][1];
+            const val = (nx >= 0 && nx < N && ny >= 0 && ny < N) ? src[ny * N + nx] : 0;
+            if (val !== 0) { ok = 0; break; }
+          }
+        }
+        out[y * N + x] = ok;
+      }
+    }
+    return out;
+  }
+
+  function populateSE() {
+    const dict = currentOp === "hitmiss" ? HM_PRESETS : SE_PRESETS;
+    const prev = seSelect.value;
+    seSelect.innerHTML = "";
+    Object.entries(dict).forEach(([k, v]) => {
+      const opt = document.createElement("option");
+      opt.value = k; opt.textContent = v.name;
+      seSelect.appendChild(opt);
+    });
+    if (dict[prev]) seSelect.value = prev;
+    renderSEPreview();
+  }
+
+  function renderSEPreview() {
+    const { obj } = getSEOffsets();
+    sePreview.style.gridTemplateColumns = `repeat(${obj.size}, 11px)`;
+    sePreview.innerHTML = "";
+    obj.mat.forEach(v => {
+      const d = document.createElement("div");
+      d.className = "se-cell" + (v === 1 ? " fg" : v === 2 ? " bg" : "");
+      sePreview.appendChild(d);
+    });
+  }
+
+  function render() {
+    const { fg, bg } = getSEOffsets();
+    let out = gridA;
+    if (currentOp === "dilation") {
+      out = dilate(gridA, fg);
+      formulaText.textContent = "A ⊕ B";
+      outTitle.textContent = "Output: Dilation";
+    } else if (currentOp === "erosion") {
+      out = erode(gridA, fg);
+      formulaText.textContent = "A ⊖ B";
+      outTitle.textContent = "Output: Erosion";
+    } else if (currentOp === "opening") {
+      const step1 = erode(gridA, fg);
+      out = stage === 1 ? step1 : dilate(step1, fg);
+      formulaText.textContent = stage === 1 ? "A ⊖ B" : "(A ⊖ B) ⊕ B";
+      outTitle.textContent = stage === 1 ? "Step 1: Erode" : "Output: Opening";
+    } else if (currentOp === "closing") {
+      const step1 = dilate(gridA, fg);
+      out = stage === 1 ? step1 : erode(step1, fg);
+      formulaText.textContent = stage === 1 ? "A ⊕ B" : "(A ⊕ B) ⊖ B";
+      outTitle.textContent = stage === 1 ? "Step 1: Dilate" : "Output: Closing";
+    } else if (currentOp === "hitmiss") {
+      out = hitOrMiss(gridA, fg, bg);
+      formulaText.textContent = "(A⊖B₁)∩(Aᶜ⊖B₂)";
+      outTitle.textContent = "Output: Hit-or-Miss";
+    }
+
+    let inCount = 0, outCount = 0;
+    inCtx.fillStyle = "#0b0f17";
+    inCtx.fillRect(0, 0, N * SCALE, N * SCALE);
+    outCtx.fillStyle = "#0b0f17";
+    outCtx.fillRect(0, 0, N * SCALE, N * SCALE);
+
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const idx = y * N + x;
+        const a = gridA[idx], o = out[idx];
+        if (a) {
+          inCount++;
+          inCtx.fillStyle = "#e2e8f0";
+          inCtx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE);
+        }
+        if (o) outCount++;
+        if (showDiff) {
+          if (a && o) { outCtx.fillStyle = "#e2e8f0"; outCtx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE); }
+          else if (!a && o) { outCtx.fillStyle = "#22c55e"; outCtx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE); }
+          else if (a && !o) { outCtx.fillStyle = "#ef4444"; outCtx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE); }
+        } else if (o) {
+          outCtx.fillStyle = "#e2e8f0";
+          outCtx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE);
+        }
+      }
+    }
+    const delta = outCount - inCount;
+    const sign = delta >= 0 ? "+" : "";
+    document.getElementById("inStats").textContent = `${inCount} px`;
+    document.getElementById("outStats").textContent = `${outCount} px (${sign}${delta})`;
+  }
+
+  document.getElementById("opTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentOp = btn.dataset.op;
+    stage = 2;
+    stage1Btn.classList.remove("active");
+    stage2Btn.classList.add("active");
+    stageGroup.style.display = (currentOp === "opening" || currentOp === "closing") ? "flex" : "none";
+    stage1Btn.textContent = currentOp === "opening" ? "1.Erode" : "1.Dilate";
+    stage2Btn.textContent = "Final";
+    populateSE();
+    render();
+  });
+
+  stage1Btn.addEventListener("click", () => { stage = 1; stage1Btn.classList.add("active"); stage2Btn.classList.remove("active"); render(); });
+  stage2Btn.addEventListener("click", () => { stage = 2; stage2Btn.classList.add("active"); stage1Btn.classList.remove("active"); render(); });
+  seSelect.addEventListener("change", () => { renderSEPreview(); render(); });
+  presetSelect.addEventListener("change", () => { gridA = makePreset(presetSelect.value); render(); });
+
+  document.getElementById("diffToggle").addEventListener("click", (e) => {
+    showDiff = !showDiff;
+    e.target.classList.toggle("active", showDiff);
+    diffLegend.style.display = showDiff ? "flex" : "none";
+    render();
+  });
+
+  gridA = makePreset("text");
+  populateSE();
+  render();
+})();
+</script>
+</body>
+</html>

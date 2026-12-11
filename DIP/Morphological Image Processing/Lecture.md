@@ -25,27 +25,85 @@ tags:
 > [!abstract] ملخص سريع للمحاضرة
 > <div class="rtl-summary" dir="rtl" style="direction:rtl;text-align:right;unicode-bidi:plaintext">
 >
-> <p dir="rtl" style="direction:rtl;text-align:right">الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Morphological Image Processing</span> ببساطة هي شوية عمليات بنتعامل بيها مع شكل وهيئة الأجسام في الصور الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Binary</span> (أبيض وأسود / صفر وواحد)، مش مع درجات الإضاءة ولا الألوان. وده باستخدام ماسك صغير بنمشيه على الصورة اسمه <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Structuring Element (SE)</span>. كل فكرة المحاضرة مبنية على عمليه التنميط.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right">الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Morphological Image Processing</span> هي عمليات بنعدّل وننضّف بيها شكل الأجسام في الصور الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Binary</span> (أبيض وأسود / 1 و 0) بعد الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Thresholding</span>، وده عن طريق ماسك صغير بنمشيه على الصورة اسمه <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Structuring Element (SE)</span> عشان نختبر تلامسه أو تطابقه مع شكل الجسم.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Dilation</b> — التمدد <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ⊕ B</span>: بيكبّر الأبيض (<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Foreground</span>)، ويلحم الخطوط المقطوعة ويسد الفجوات والخروم الصغيرة.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Dilation</b> — التمدد <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ⊕ B</span>: بيكبّر الأبيض (<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Foreground</span>) عند أي تلامس مع الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">SE</span>؛ بيلحم الخطوط المقطوعة ويسد الفجوات الصغيرة.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Erosion</b> — التآكل <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ⊖ B</span>: بيصغر الأبيض، ويمسح الضوضاء والنقط البيضاء الصغيرة، ويقلل الزوائد والكباري الرفيعة.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Erosion</b> — التآكل <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ⊖ B</span>: بيصغّر الأبيض (النقطة تفضل أبيض بس لو الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">SE</span> دخل كله جوه الجسم)؛ بيمسح الضوضاء والنقط الصغيرة ويقطع الكباري الرفيعة.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Opening</b> — الفتح <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ∘ B = (A ⊖ B) ⊕ B</span>: إيروسن بعده ديلاتشِن، وبيستخدم لإزالة النقط والزوائد الصغيرة مع إنه يحافظ قدر الإمكان على شكل الأجسام.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Opening</b> — الفتح <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A ∘ B = (A ⊖ B) ⊕ B</span>: <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Erosion</span> ثم <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Dilation</span>؛ بيشيل النقط والزوائد الصغيرة مع الحفاظ على الحجم الأصلي للأجسام الكبيرة.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Closing</b> — الغلق <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A • B = (A ⊕ B) ⊖ B</span>: ديلاتشِن بعده إيروسن، وبيستخدم لملء الشروخ والخروم والنقط السودة داخل الأجسام.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Closing</b> — الغلق <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A • B = (A ⊕ B) ⊖ B</span>: <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Dilation</span> ثم <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Erosion</span>؛ بيملى الشروخ والخروم السودة جوه الأجسام مع الحفاظ على حجمها.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Hit-or-Miss</b> — المطابقة <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">(A ⊖ B₁) ∩ (Aᶜ ⊖ B₂)</span>: بيدور على شكل محدد بالظبط، بنفس التكوين والخلفية المحيطة به.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b style="display:inline-block;direction:ltr">Hit-or-Miss</b> — المطابقة <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">(A ⊖ B₁) ∩ (Aᶜ ⊖ B₂)</span>: بيدور على شكل محدد بالظبط (<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">B₁</span> للجسم و<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">B₂</span> للخلفية المحيطة، ولازم ما يتقاطعوش).</p>
+>
+> </div>
+>
+> ```dataviewjs
+> const p = "Assets/Simulators/morphology-operations-pixel-sim.html";
+> const html = await app.vault.adapter.read(p);
+>
+> const f = dv.container.createEl("iframe");
+> f.scrolling = "no";
+> f.setAttribute("allowtransparency", "true");
+> f.style.cssText = "width:100%;border:none;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+>
+> const resize = () => {
+>   const doc = f.contentDocument;
+>   if (doc?.body) {
+>     f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 4) + "px";
+>   }
+> };
+>
+> f.addEventListener("load", () => {
+>   resize();
+>   const doc = f.contentDocument;
+>   if (doc?.body) {
+>     new ResizeObserver(resize).observe(doc.body);
+>   }
+> });
+>
+> f.srcdoc = html;
+> ```
+>
+> <div class="rtl-summary" dir="rtl" style="direction:rtl;text-align:right;unicode-bidi:plaintext">
 >
 > <p dir="rtl" style="direction:rtl;text-align:right;margin-top:0.7em"><b>الخوارزميات الأساسية:</b></p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Boundary Extraction</b> — استخراج الحواف: طرح المتآكل من الصورة الأصلية، فتفضل الحواف فقط: <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">β(A) = A − (A ⊖ B)</span>.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Boundary Extraction</b> — استخراج الحواف: بنطرح المتآكل من الصورة الأصلية <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">β(A) = A − (A ⊖ B)</span>، وسمك الحافة بيتحدد بحجم الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">SE</span>.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Region Filling</b> — ملء التجويفات: نحط نقطة بداية <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Seed</span> جوه تجويف مقفول ونكرر التمدد داخل الخلفية لحد ما يتملأ التجويف.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Region Filling</b> — ملء التجويفات: نحط <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Seed</span> جوه تجويف مقفول ونكرر الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Dilation</span> داخل الخلفية <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Aᶜ</span> (بـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Cross SE</span> عشان ما يسربش من الحواف المايلة) لحد ما يتملي.</p>
 >
-> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Connected Components</b> — فصل الأجسام المتصلة: نحط نقطة داخل جسم ونكرر التمدد داخل <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Foreground</span> عشان نستخرج الجسم كامل ونعد الأجسام ونقيسها.</p>
+> <p dir="rtl" style="direction:rtl;text-align:right;margin:0.45em 0"><b dir="ltr" style="direction:ltr;unicode-bidi:isolate">Connected Components</b> — فصل الأجسام المتصلة: نحط <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Seed</span> جوه جسم ونكرر الـ <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Dilation</span> داخل <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">A</span> عشان نستخرجه كامل ونعدّه (<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Cross = 4-conn</span>، <span dir="ltr" style="direction:ltr;unicode-bidi:isolate">Square = 8-conn</span>).</p>
 >
 > </div>
+>
+> ```dataviewjs
+> const p = "Assets/Simulators/morphology-algorithms-pixel-sim.html";
+> const html = await app.vault.adapter.read(p);
+>
+> const f = dv.container.createEl("iframe");
+> f.scrolling = "no";
+> f.setAttribute("allowtransparency", "true");
+> f.style.cssText = "width:100%;border:none;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+>
+> const resize = () => {
+>   const doc = f.contentDocument;
+>   if (doc?.body) {
+>     f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 4) + "px";
+>   }
+> };
+>
+> f.addEventListener("load", () => {
+>   resize();
+>   const doc = f.contentDocument;
+>   if (doc?.body) {
+>     new ResizeObserver(resize).observe(doc.body);
+>   }
+> });
+>
+> f.srcdoc = html;
+> ```
 
 ## Contents
 
