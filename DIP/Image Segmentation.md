@@ -424,8 +424,7 @@ where $(u,v)$ are coordinates relative to the kernel center and $\sigma$ is the 
 
 ![[Assets/Figures/smoothing-then-differentiating.svg]]
 
-> [!todo] Figure placeholder — Effect of $\sigma$ on blur
-> Three versions of the same gray-scale animal photo (original, moderately blurred, strongly blurred), each with a small image of its Gaussian kernel below it (tiny dot, medium blob, large blob), joined by "…" between the last two.
+![[Assets/Figures/sigma-blur-kernels.svg]]
 
 ### 6.3 Derivative Theorem of Convolution and the LoG
 
@@ -442,14 +441,11 @@ where $h$ is the Gaussian kernel, $f$ the signal, and $\star$ convolution. So th
 
 In 2D the three filters are the Gaussian $h_\sigma(u,v)$, the derivative of Gaussian $\frac{\partial}{\partial x}h_\sigma(u,v)$ (and likewise $\frac{\partial}{\partial y}$: a positive bump next to a negative bump, one for each axis), and the LoG $\nabla^2h_\sigma(u,v)$, a rotationally symmetric filter with a sharp central lobe of one sign surrounded by a ring of the opposite sign. Here $\nabla^2$ is the Laplacian operator $\nabla^2 f=\frac{\partial^2 f}{\partial x^2}+\frac{\partial^2 f}{\partial y^2}$ from [[#5. Second-Derivative Operator: The Laplacian|Section 5]].
 
-> [!todo] Figure placeholder — Derivative of Gaussian and LoG in 1D
-> Two groups of three stacked plots. Group 1: noisy step $f$; kernel $\frac{\partial}{\partial x}h$ (antisymmetric positive-then-negative wiggle); result $\left(\frac{\partial}{\partial x}h\right)\star f$ (single peak at the step). Group 2: noisy step $f$; the LoG kernel (negative dip with two positive side lobes, captioned "Laplacian of Gaussian operator"); the result with a positive lobe then a negative lobe crossing zero at the step.
+![[Assets/Figures/dog-and-log-1d-kernels.svg]]
 
-> [!todo] Figure placeholder — 2D derivative-of-Gaussian filters
-> Two 3D surface plots side by side labelled $\frac{\partial}{\partial x}G_\sigma$ and $\frac{\partial}{\partial y}G_\sigma$ (a positive bump next to a negative bump, one oriented along $x$, one along $y$), each with its gray-level image of the kernel below (bright and dark halves, left/right for $x$, top/bottom for $y$).
+![[Assets/Figures/dog-surfaces-xy.svg]]
 
-> [!todo] Figure placeholder — 2D edge-detection filter family
-> Three 3D surface plots in a row labelled "Gaussian" (a smooth bell), "derivative of Gaussian" (a bump with an adjacent dip), and "Laplacian of Gaussian" (a deep narrow central spike surrounded by a raised ring), each with its formula beneath: $h_\sigma(u,v)$, $\frac{\partial}{\partial x}h_\sigma(u,v)$, $\nabla^2h_\sigma(u,v)$.
+![[Assets/Figures/filter-family-surfaces.svg]]
 
 ### 6.4 Effect of $\sigma$
 
@@ -460,8 +456,7 @@ The apparent structures in the derivative image depend on the Gaussian scale:
 | small (e.g. 1 pixel) | light | **fine features** (including fine texture) |
 | large (e.g. 3 pixels) | heavy | **large-scale edges** only; fine detail is washed out |
 
-> [!todo] Figure placeholder — Derivative images at two scales
-> A gray-scale panda photo, followed by two edge-strength images of it: $\sigma=1$ pixel (many fine bright lines, including fur/bamboo texture) and $\sigma=3$ pixels (blurrier, only the major outlines remain bright).
+![[Assets/Figures/derivative-scales-cat.svg]]
 
 ---
 
@@ -477,8 +472,7 @@ Canny (1986) asked for three properties:
 | **Good localization** | detected edges lie as close as possible to the true edges | edge pixels displaced from the true edge |
 | **Single response** | one detected point per true edge point (few local maxima around the edge) | thick, repeated responses |
 
-> [!todo] Figure placeholder — Four edge-detection outcomes
-> Four columns of small squares on a grid, same height: "True edge" (red straight vertical column of 5 squares), "Poor robustness to noise" (blue scattered squares with gaps and strays), "Poor localization" (green squares zig-zagging left/right of the true column), "Too many responses" (black clumped squares, several per row). Caption each column.
+![[Assets/Figures/edge-detection-outcomes.svg]]
 
 ### 7.2 The Canny Pipeline
 
@@ -500,13 +494,11 @@ so $I$ is simply convolved with the $x$- and $y$-derivative-of-Gaussian kernels.
 **Step 2: Magnitude and orientation.**
 $$|\nabla S|=\sqrt{S_x^2+S_y^2}\qquad\theta=\tan^{-1}\!\left(\frac{S_y}{S_x}\right)$$
 
-> [!todo] Figure placeholder — Canny derivative images
-> A black-and-white synthetic image $I$ (outlined rounded rectangle, solid polygon, thin lines, filled ellipse with a tiny white hole, small dots, a filled diamond) on the left. On the right, two stacked gray images: $S_x$ (vertical edges highlighted as bright/dark pairs on gray) and $S_y$ (horizontal edges highlighted likewise).
+![[Assets/Figures/canny-derivative-images.svg]]
 
 **Step 3: Non-maximum suppression (NMS).** The magnitude image has wide ridges along edges. To thin them to single-pixel width, look at each pixel $q$ along the gradient direction (across the edge) and keep it only if its magnitude is **larger than the magnitudes at both neighbouring points $p$ and $r$** on either side along that direction. Since $p$ and $r$ usually do not fall exactly on pixel centers, their values are obtained by **interpolation**.
 
-> [!todo] Figure placeholder — NMS geometry and example
-> Left: a grid of black dots with a pixel $q$ marked, a black arrow labelled "Gradient" pointing from $q$ toward a gray dot $r$, and the opposite-side gray dot $p$ placed along the same line (off the grid). Right: two copies of a bright curved arc (blurry thick white band on black), the second with a thin line drawn across the arc along the gradient direction. Below, a building photo in three panels: original, gradient magnitude, non-maxima suppressed (thin edges).
+![[Assets/Figures/canny-nms.svg]]
 
 **Step 4: Hysteresis thresholding and linking.** A single threshold is a trade-off: a **high** threshold keeps only strong edges (clean but broken); a **low** threshold keeps weak edges too (more complete but cluttered with noise). Hysteresis uses **two thresholds**: the **high** threshold **starts** edge curves and the **low** threshold **continues** them.
 
@@ -518,8 +510,7 @@ $$|\nabla S|=\sqrt{S_x^2+S_y^2}\qquad\theta=\tan^{-1}\!\left(\frac{S_y}{S_x}\rig
 
 **Linking:** starting from a known edge point, build the **tangent** of the edge curve (it is **normal to the gradient** there) and use it to predict the next candidate edge points (e.g. $r$ or $s$ in the figure), continuing while the low threshold is satisfied.
 
-> [!todo] Figure placeholder — Edge linking and hysteresis
-> (a) A grid of black dots with a marked edge point and two arrows from it: "Gradient" and the tangent perpendicular to it; two gray candidate dots $r$ and $s$ on the next column. (b) A wavy curve drawn partly thick (above the high threshold) and partly thin (between thresholds), beside a vertical axis showing "Edge pixel" above the High Threshold, "Possible edge pixel" between the thresholds, and "Non-edge pixel" below the Low Threshold. (c) A building photo shown with a high-threshold edge map (clean, broken), a low-threshold edge map (cluttered), and the hysteresis result (complete and clean).
+![[Assets/Figures/canny-hysteresis.svg]]
 
 In MATLAB the whole detector is `edge(image, 'canny')`.
 
@@ -527,8 +518,7 @@ In MATLAB the whole detector is `edge(image, 'canny')`.
 
 The choice of $\sigma$ depends on the desired behaviour: **large $\sigma$ detects large-scale edges, small $\sigma$ detects fine features**. In a test image, $\sigma=1$ keeps fine repetitive texture and detail, while $\sigma=2$ suppresses the fine texture and leaves the larger contours.
 
-> [!todo] Figure placeholder — Canny at two scales
-> A gray-scale photo of a person at a mirror with vertical stripes on the wall, then two Canny edge maps of it: $\sigma=1$ (many fine stripe edges and facial detail) and $\sigma=2$ (fewer, smoother contours; the stripe texture mostly gone).
+![[Assets/Figures/canny-two-scales.svg]]
 
 #### Interactive Canny Pipeline Stepper
 
@@ -559,8 +549,7 @@ f.srcdoc = html;
 
 Detected edges are **low-level intensity discontinuities**, not necessarily the object boundaries a person would draw. Comparing a photo, a human-drawn segmentation (from a public human-segmentation benchmark database), and the gradient magnitude shows that the gradient contains many edges that people do not mark as boundaries. **What counts as a boundary is subjective, and humans do not usually agree**, so edge detection alone does not give a unique "correct" segmentation.
 
-> [!todo] Figure placeholder — Human segmentation vs. gradient magnitude
-> Two rows with three columns labelled "image", "human segmentation", "gradient magnitude". Row 1: a herd of bison on grass; Row 2: two boys standing in front of a wooden shelter. The middle column shows a clean line drawing of object boundaries; the right column shows a dense, cluttered gradient-magnitude map.
+![[Assets/Figures/outlines-vs-gradient.svg]]
 
 ---
 
@@ -573,8 +562,7 @@ Thresholding groups pixels by **gray-level range**. It works well when the gray-
 - **Single threshold $T$:** two modes (e.g. object and background); pixels on one side of $T$ form one class and the rest form the other.
 - **Multiple thresholds $T_1,T_2,\dots$:** three or more modes; the gray-level axis is cut into several ranges, one class per range.
 
-> [!todo] Figure placeholder — Single and multiple thresholds
-> Two histogram bar plots. Left: two separated humps (a tall one on the left, a shorter one on the right) with a single marker $T$ on the axis in the gap. Right: three humps with two markers $T_1$ and $T_2$ in the gaps between them.
+![[Assets/Figures/histogram-thresholds.svg]]
 
 ### 8.2 Global Thresholding
 
@@ -583,15 +571,13 @@ Thresholding groups pixels by **gray-level range**. It works well when the gray-
 - **Dark objects on a light background:** the histogram has a small cluster at low gray levels and a large tall peak near 255; choosing $T$ midway between the maximum and minimum gray levels yields a clean silhouette of the objects.
 - **Fingerprint:** the histogram has two main peaks (dark ridges, lighter background); the threshold is **estimated by iteration**, i.e. an initial guess is refined repeatedly until it stops changing, and the result clearly separates ridges from background.
 
-> [!todo] Figure placeholder — Global thresholding examples
-> Example 1 (three panels): a light-gray photo of two dark curved wrench-like objects on a light background; its histogram (small hump at low gray levels, tall spike near 255, axis ticks 0, 63, 127, 191, 255); the thresholded result with $T$ midway between the min and max gray levels. Example 2 (three panels): a noisy gray fingerprint image; its histogram with two peaks (about 63 and 191) and a valley near 127; the binary result using the iteratively estimated threshold.
+![[Assets/Figures/global-thresholding-examples.svg]]
 
 ### 8.3 Why Global Thresholding Fails: Illumination
 
 An image is the **product of reflectance and illumination**. Take a computer-generated reflectance image (a lighter polygon on a darker background) whose histogram has two clean modes. Multiply it by a smooth illumination function that goes from dark on the left to bright on the right: the **product image's histogram no longer has two separable modes**, so no single global threshold can separate object from background.
 
-> [!todo] Figure placeholder — Role of illumination
-> Five panels: (a) reflectance image: a light-gray polygon on a darker noisy background; (b) its histogram with two clear humps; (c) an illumination image: smooth horizontal ramp from black (left) to light (right); (d) the product of (a) and (c): the polygon fading into the dark left side; (e) the histogram of the product (one broad low hump with a long tail, modes no longer separated).
+![[Assets/Figures/illumination-product.svg]]
 
 ### 8.4 Adaptive Thresholding
 
@@ -599,11 +585,9 @@ When illumination is uneven, a global $T$ leaves part of the object lost on the 
 
 Some subimages still fail: one whose histogram has two clear modes (it contains both object and background) segments properly, but one whose histogram is essentially a single mode (almost only one class) segments badly. The remedy is to **subdivide the failing subimage further** into smaller subimages; in a small piece containing both classes the histogram becomes bimodal and its own threshold gives a good result.
 
-> [!todo] Figure placeholder — Global vs. adaptive thresholding
-> Four panels (2$\times$2): (a) the unevenly lit polygon image; (b) global-threshold result (object lost on the dark left side, white speckle noise near the boundary); (c) the image with a visible $4\times4$ grid of subimages; (d) adaptive result (polygon recovered, a small defect remains in one subimage).
+![[Assets/Figures/global-vs-adaptive.svg]]
 
-> [!todo] Figure placeholder — Fixing an improperly segmented subimage
-> (a) Two stacked subimages from the previous figure: the top one containing the diagonal object/background boundary, the bottom one almost uniformly object. (b)-(c) Their histograms: the first with a tall low-level hump and a small second hump (usable), the second with one broad hump (unusable). (d) The failing subimage subdivided into a fine grid; (e) the histogram of the top-left small subimage showing two distinct humps; (f) the final adaptive result with the correct small black corner region.
+![[Assets/Figures/adaptive-subdivision.svg]]
 
 #### Interactive Thresholding Explorer
 
@@ -634,8 +618,7 @@ f.srcdoc = html;
 
 Model the histogram as the combination of the gray-level **probability density functions** of the two regions, $p_1(z)$ and $p_2(z)$ (with $z$ the gray level). The two densities overlap, and the threshold $T$ is placed **in the overlap region where the two curves cross**. Pixels in the overlapping tails are the ones that will be misclassified wherever $T$ is placed, so the optimal choice aims to make this misclassification as small as possible.
 
-> [!todo] Figure placeholder — Two overlapping region densities
-> A plot with gray level $z$ on the horizontal axis and $p(z)$ on the vertical axis: a smaller, narrower bump $p_1(z)$ on the left and a taller bump $p_2(z)$ on the right, overlapping in a shaded region, with the threshold $T$ marked on the axis where the curves cross (dashed continuation of each curve into the overlap).
+![[Assets/Figures/region-densities.svg]]
 
 ---
 
