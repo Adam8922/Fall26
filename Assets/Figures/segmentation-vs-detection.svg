@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="280" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Detection vs. Instance Segmentation &amp; Scene Labelling</text>
+  <text x="736" y="32" text-anchor="end" font-size="12" fill="#64748b">Bounding boxes vs. pixel-level instance masks vs. full-scene semantic labels</text>
+  <line x1="24" y1="44" x2="736" y2="44" stroke="#e2e8f0"/>
+
+  <!-- (a) Full-scene labelling -->
+  <rect x="24" y="58" width="224" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="136" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">(a) Full-Scene Labelling</text>
+  <g transform="translate(38, 92)">
+    <rect width="196" height="140" rx="4" fill="#93c5fd" stroke="#cbd5e1"/>
+    <!-- Buildings -->
+    <rect x="0" y="10" width="55" height="75" fill="#94a3b8" stroke="#475569"/>
+    <rect x="140" y="18" width="56" height="67" fill="#94a3b8" stroke="#475569"/>
+    <!-- Road -->
+    <polygon points="0,85 196,85 196,140 0,140" fill="#64748b"/>
+    <!-- Car -->
+    <rect x="25" y="92" width="54" height="24" rx="4" fill="#3b82f6" stroke="#1d4ed8"/>
+    <circle cx="36" cy="116" r="5" fill="#1e293b"/>
+    <circle cx="68" cy="116" r="5" fill="#1e293b"/>
+    <!-- Person -->
+    <circle cx="145" cy="88" r="7" fill="#ef4444" stroke="#b91c1c"/>
+    <rect x="139" y="96" width="12" height="26" rx="3" fill="#ef4444" stroke="#b91c1c"/>
+    <text x="98" y="20" text-anchor="middle" font-size="10" font-weight="600" fill="#1e3a8a">Sky</text>
+    <text x="27" y="48" text-anchor="middle" font-size="10" font-weight="600" fill="#ffffff">Building</text>
+    <text x="52" y="108" text-anchor="middle" font-size="10" font-weight="600" fill="#ffffff">Car</text>
+    <text x="98" y="132" text-anchor="middle" font-size="10" font-weight="600" fill="#ffffff">Road</text>
+    <text x="166" y="108" text-anchor="middle" font-size="10" font-weight="600" fill="#fee2e2">Person</text>
+  </g>
+  <text x="136" y="250" text-anchor="middle" font-size="11" fill="#64748b">Every pixel colored by class</text>
+
+  <!-- (b) Object Detection -->
+  <rect x="268" y="58" width="224" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="380" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">(b) Object Detection</text>
+  <g transform="translate(282, 92)">
+    <rect width="196" height="140" rx="4" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <!-- Dog 1 -->
+    <ellipse cx="42" cy="88" rx="22" ry="26" fill="#d6d3d1" stroke="#78716c"/>
+    <rect x="16" y="56" width="52" height="64" fill="none" stroke="#2563eb" stroke-width="2"/>
+    <rect x="16" y="42" width="34" height="14" fill="#2563eb"/>
+    <text x="33" y="52" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">DOG</text>
+    <!-- Dog 2 -->
+    <ellipse cx="102" cy="84" rx="22" ry="28" fill="#d6d3d1" stroke="#78716c"/>
+    <rect x="76" y="50" width="52" height="68" fill="none" stroke="#16a34a" stroke-width="2"/>
+    <rect x="76" y="36" width="34" height="14" fill="#16a34a"/>
+    <text x="93" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">DOG</text>
+    <!-- Cat -->
+    <ellipse cx="158" cy="96" rx="16" ry="20" fill="#d6d3d1" stroke="#78716c"/>
+    <rect x="138" y="70" width="40" height="50" fill="none" stroke="#dc2626" stroke-width="2"/>
+    <rect x="138" y="56" width="32" height="14" fill="#dc2626"/>
+    <text x="154" y="66" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">CAT</text>
+  </g>
+  <text x="380" y="250" text-anchor="middle" font-size="11" fill="#64748b">Bounding box + class label</text>
+
+  <!-- (c) Instance Segmentation -->
+  <rect x="512" y="58" width="224" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="624" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">(b) Instance Segmentation</text>
+  <g transform="translate(526, 92)">
+    <rect width="196" height="140" rx="4" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <!-- Dog 1 mask -->
+    <ellipse cx="42" cy="88" rx="22" ry="26" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5"/>
+    <text x="42" y="92" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">DOG 1</text>
+    <!-- Dog 2 mask -->
+    <ellipse cx="102" cy="84" rx="22" ry="28" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+    <text x="102" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">DOG 2</text>
+    <!-- Cat mask -->
+    <ellipse cx="158" cy="96" rx="16" ry="20" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
+    <text x="158" y="100" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">CAT</text>
+  </g>
+  <text x="624" y="250" text-anchor="middle" font-size="11" fill="#64748b">Exact pixel mask per instance</text>
+</svg>

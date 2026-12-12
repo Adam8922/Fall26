@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="280" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Image Segmentation Goal</text>
+  <text x="736" y="32" text-anchor="end" font-size="12" fill="#64748b">Partitioning an image into constituent regions with distinct labels</text>
+  <line x1="24" y1="44" x2="736" y2="44" stroke="#e2e8f0"/>
+
+  <!-- Left Panel: Input Image -->
+  <rect x="24" y="58" width="320" height="202" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="184" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Input Image</text>
+  <g transform="translate(44, 92)">
+    <rect width="280" height="150" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+    <!-- Water strip at top -->
+    <rect x="0" y="0" width="280" height="28" rx="4" fill="#93c5fd" opacity="0.7"/>
+    <!-- Grass middle -->
+    <rect x="0" y="28" width="280" height="86" fill="#86efac" opacity="0.6"/>
+    <!-- Bare ground bottom -->
+    <rect x="0" y="114" width="280" height="36" rx="4" fill="#d6d3d1" opacity="0.8"/>
+    <!-- Stylized Tiger -->
+    <path d="M 85 98 Q 80 72 105 68 L 165 65 Q 190 65 198 80 L 210 75 Q 222 72 222 85 Q 222 96 205 98 L 195 102 L 198 126 L 185 126 L 180 105 L 155 105 L 152 126 L 138 126 L 140 105 L 115 105 L 110 126 L 96 126 L 100 102 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+    <!-- Tiger stripes -->
+    <path d="M 118 68 L 122 85 M 135 67 L 138 86 M 152 66 L 154 85 M 168 67 L 170 84" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="212" cy="82" r="2" fill="#0f172a"/>
+    <text x="140" y="18" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">Water</text>
+    <text x="42" y="60" text-anchor="middle" font-size="11" font-weight="600" fill="#14532d">Grass</text>
+    <text x="140" y="138" text-anchor="middle" font-size="11" font-weight="600" fill="#44403c">Ground</text>
+  </g>
+
+  <!-- Arrow -->
+  <line x1="354" y1="159" x2="398" y2="159" stroke="#334155" stroke-width="2.2"/>
+  <polygon points="396,153 408,159 396,165" fill="#334155"/>
+  <text x="380" y="146" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">Segment</text>
+
+  <!-- Right Panel: Segmented Regions -->
+  <rect x="416" y="58" width="320" height="202" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="576" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Segmented Regions (Labels)</text>
+  <g transform="translate(436, 92)">
+    <rect width="280" height="150" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/>
+    <!-- Region 1: Water -->
+    <rect x="0" y="0" width="280" height="28" rx="4" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1"/>
+    <!-- Region 2: Grass -->
+    <rect x="0" y="28" width="280" height="86" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+    <!-- Region 3: Ground -->
+    <rect x="0" y="114" width="280" height="36" rx="4" fill="#a8a29e" stroke="#57534e" stroke-width="1"/>
+    <!-- Region 4: Tiger -->
+    <path d="M 85 98 Q 80 72 105 68 L 165 65 Q 190 65 198 80 L 210 75 Q 222 72 222 85 Q 222 96 205 98 L 195 102 L 198 126 L 185 126 L 180 105 L 155 105 L 152 126 L 138 126 L 140 105 L 115 105 L 110 126 L 96 126 L 100 102 Z" fill="#f97316" stroke="#c2410c" stroke-width="1.5"/>
+    <text x="140" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Label 1: Water</text>
+    <text x="48" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Label 2: Grass</text>
+    <text x="150" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Label 3: Tiger</text>
+    <text x="140" y="138" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Label 4: Ground</text>
+  </g>
+</svg>

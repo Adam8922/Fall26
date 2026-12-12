@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="280" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="24" y="32" font-size="15" font-weight="700" fill="#0f172a">Ideal Step Edge vs. Ramp Edge Model</text>
+  <text x="736" y="32" text-anchor="end" font-size="12" fill="#64748b">Gray-level profiles across sharp and blurred intensity transitions</text>
+  <line x1="24" y1="44" x2="736" y2="44" stroke="#e2e8f0"/>
+
+  <!-- Left: Ideal Step Edge -->
+  <rect x="24" y="58" width="344" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="196" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Ideal Digital (Step) Edge</text>
+  <g transform="translate(56, 94)">
+    <rect x="0" y="0" width="140" height="58" fill="#1e293b"/>
+    <rect x="140" y="0" width="140" height="58" fill="#cbd5e1"/>
+    <rect x="0" y="0" width="280" height="58" fill="none" stroke="#94a3b8"/>
+  </g>
+  <!-- Profile plot -->
+  <g transform="translate(56, 168)">
+    <line x1="0" y1="70" x2="280" y2="70" stroke="#94a3b8" stroke-width="1.2"/>
+    <line x1="0" y1="10" x2="0" y2="70" stroke="#94a3b8" stroke-width="1.2"/>
+    <polyline points="0,62 140,62 140,18 280,18" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+    <text x="140" y="84" text-anchor="middle" font-size="11" fill="#64748b">Instant vertical step</text>
+  </g>
+
+  <!-- Right: Ramp Edge -->
+  <rect x="392" y="58" width="344" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="564" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Ramp Edge (Blurred)</text>
+  <defs>
+    <linearGradient id="rampGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="35%" stop-color="#1e293b"/>
+      <stop offset="65%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(424, 94)">
+    <rect x="0" y="0" width="280" height="58" fill="url(#rampGrad)" stroke="#94a3b8"/>
+  </g>
+  <!-- Profile plot -->
+  <g transform="translate(424, 168)">
+    <line x1="0" y1="70" x2="280" y2="70" stroke="#94a3b8" stroke-width="1.2"/>
+    <line x1="0" y1="10" x2="0" y2="70" stroke="#94a3b8" stroke-width="1.2"/>
+    <polyline points="0,62 98,62 182,18 280,18" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="140" y="84" text-anchor="middle" font-size="11" fill="#64748b">Gradual sloped ramp</text>
+  </g>
+</svg>
