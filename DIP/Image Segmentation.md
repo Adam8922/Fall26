@@ -342,8 +342,7 @@ An edge is located at a **zero-crossing** of the Laplacian response (see [[#3.2 
 
 Derivative-based edge detectors are **extremely sensitive to noise**. For a ramp edge corrupted by Gaussian noise of mean $0$ and standard deviation $\sigma=0,\ 0.1,\ 1.0,\ 10.0$, the first-derivative profile quickly loses its clean plateau and the second-derivative profile degrades even faster, until neither shows the edge clearly.
 
-> [!todo] Figure placeholder — Ramp edge under increasing noise
-> A grid of 4 rows $\times$ 3 columns. Rows correspond to noise $\sigma=0,\ 0.1,\ 1.0,\ 10.0$. Column 1: the noisy ramp-edge image with its gray-level profile; column 2: the first-derivative image and profile (clean rectangular bump at $\sigma=0$, increasingly jagged); column 3: the second-derivative image and profile (two clean spikes at $\sigma=0$, pure jagged noise at high $\sigma$).
+![[Assets/Figures/ramp-edge-noise.svg]]
 
 **Consequence:** image **smoothing should be considered before using derivatives** whenever noise is likely.
 
@@ -357,8 +356,7 @@ where $(u,v)$ are coordinates relative to the kernel center and $\sigma$ is the 
 
 1D demonstration: a noisy step signal $f$ is convolved with a Gaussian kernel $g$; the result $f*g$ is a smooth, nearly noise-free step, and its derivative $\frac{d}{dx}(f*g)$ is a single clean bump located at the step.
 
-> [!todo] Figure placeholder — Smoothing then differentiating a noisy step
-> Four vertically stacked 1D plots on a common $x$ axis (0–2000): (1) noisy step signal $f$; (2) Gaussian kernel $g$ (a bell curve); (3) convolution $f*g$ (smooth S-shaped step); (4) $\frac{d}{dx}(f*g)$, a single bell-shaped peak at the step position.
+![[Assets/Figures/smoothing-then-differentiating.svg]]
 
 > [!todo] Figure placeholder — Effect of $\sigma$ on blur
 > Three versions of the same gray-scale animal photo (original, moderately blurred, strongly blurred), each with a small image of its Gaussian kernel below it (tiny dot, medium blob, large blob), joined by "…" between the last two.
@@ -392,7 +390,7 @@ In 2D the three filters are the Gaussian $h_\sigma(u,v)$, the derivative of Gaus
 The apparent structures in the derivative image depend on the Gaussian scale:
 
 | $\sigma$ | Smoothing | What is detected |
-| :---: | :--- | :--- |
+| :--- | :--- | :--- |
 | small (e.g. 1 pixel) | light | **fine features** (including fine texture) |
 | large (e.g. 3 pixels) | heavy | **large-scale edges** only; fine detail is washed out |
 

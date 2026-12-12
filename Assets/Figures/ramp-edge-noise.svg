@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 760" width="900" height="760">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 18px/1.2 "Segoe UI", Arial, sans-serif; fill: #1e293b; text-anchor: middle; }
+      .col-hdr { font: 700 14px/1.2 "Segoe UI", Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .row-hdr { font: 700 14px/1.2 "Segoe UI", Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .sub { font: 400 11px/1.2 "Segoe UI", Arial, sans-serif; fill: #475569; text-anchor: middle; }
+      .cell-box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; rx: 6; }
+      .axis { stroke: #94a3b8; stroke-width: 1; }
+      .zero-line { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 3,3; }
+      .curve-1 { fill: none; stroke: #2563eb; stroke-width: 2; stroke-linejoin: round; }
+      .curve-2 { fill: none; stroke: #059669; stroke-width: 1.8; stroke-linejoin: round; }
+      .curve-3 { fill: none; stroke: #dc2626; stroke-width: 1.6; stroke-linejoin: round; }
+    </style>
+    <linearGradient id="rampGrad0" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="38%" stop-color="#1e293b"/>
+      <stop offset="62%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="d1Grad0" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="37%" stop-color="#64748b"/>
+      <stop offset="39%" stop-color="#f8fafc"/>
+      <stop offset="61%" stop-color="#f8fafc"/>
+      <stop offset="63%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="d2Grad0" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="36%" stop-color="#64748b"/>
+      <stop offset="38%" stop-color="#f8fafc"/>
+      <stop offset="40%" stop-color="#64748b"/>
+      <stop offset="60%" stop-color="#64748b"/>
+      <stop offset="62%" stop-color="#0f172a"/>
+      <stop offset="64%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+
+  <rect class="bg" width="900" height="760"/>
+  <text class="title" x="450" y="30">Ramp Edge Under Increasing Gaussian Noise</text>
+
+  <!-- Column Headers -->
+  <text class="col-hdr" x="210" y="60">Ramp-Edge Image &amp; Profile</text>
+  <text class="col-hdr" x="480" y="60">First Derivative f'(x)</text>
+  <text class="col-hdr" x="750" y="60">Second Derivative f''(x)</text>
+
+  <!-- ROW 1: sigma = 0 -->
+  <text class="row-hdr" x="45" y="155">σ = 0</text>
+  <text class="sub" x="45" y="172">(clean)</text>
+
+  <!-- R1 C1 -->
+  <rect class="cell-box" x="90" y="75" width="240" height="150"/>
+  <rect x="105" y="88" width="210" height="32" fill="url(#rampGrad0)" stroke="#94a3b8"/>
+  <line class="axis" x1="105" y1="208" x2="315" y2="208"/>
+  <polyline class="curve-1" points="105,205 185,205 235,140 315,140"/>
+
+  <!-- R1 C2 -->
+  <rect class="cell-box" x="360" y="75" width="240" height="150"/>
+  <rect x="375" y="88" width="210" height="32" fill="url(#d1Grad0)" stroke="#94a3b8"/>
+  <line class="axis" x1="375" y1="208" x2="585" y2="208"/>
+  <polyline class="curve-2" points="375,205 453,205 455,142 505,142 507,205 585,205"/>
+
+  <!-- R1 C3 -->
+  <rect class="cell-box" x="630" y="75" width="240" height="150"/>
+  <rect x="645" y="88" width="210" height="32" fill="url(#d2Grad0)" stroke="#94a3b8"/>
+  <line class="zero-line" x1="645" y1="175" x2="855" y2="175"/>
+  <polyline class="curve-3" points="645,175 722,175 725,135 728,175 772,175 775,215 778,175 855,175"/>
+
+  <!-- ROW 2: sigma = 0.1 -->
+  <text class="row-hdr" x="45" y="325">σ = 0.1</text>
+  <text class="sub" x="45" y="342">(low noise)</text>
+
+  <!-- R2 C1 -->
+  <rect class="cell-box" x="90" y="245" width="240" height="150"/>
+  <rect x="105" y="258" width="210" height="32" fill="url(#rampGrad0)" stroke="#94a3b8"/>
+  <line class="axis" x1="105" y1="378" x2="315" y2="378"/>
+  <polyline class="curve-1" points="105,375 120,373 135,377 150,374 165,376 185,374 198,358 210,342 222,326 235,310 250,312 265,309 280,311 295,309 315,311"/>
+
+  <!-- R2 C2 -->
+  <rect class="cell-box" x="360" y="245" width="240" height="150"/>
+  <rect x="375" y="258" width="210" height="32" fill="url(#d1Grad0)" stroke="#94a3b8"/>
+  <line class="axis" x1="375" y1="378" x2="585" y2="378"/>
+  <polyline class="curve-2" points="375,375 390,371 405,378 420,372 435,377 450,373 456,315 468,308 480,318 492,310 504,316 510,374 525,370 540,378 555,372 570,376 585,374"/>
+
+  <!-- R2 C3 -->
+  <rect class="cell-box" x="630" y="245" width="240" height="150"/>
+  <rect x="645" y="258" width="210" height="32" fill="url(#d2Grad0)" stroke="#94a3b8"/>
+  <line class="zero-line" x1="645" y1="345" x2="855" y2="345"/>
+  <polyline class="curve-3" points="645,345 660,338 675,352 690,340 705,350 720,342 725,304 730,350 742,340 755,351 768,342 775,386 782,340 795,350 810,339 825,351 840,342 855,346"/>
+
+  <!-- ROW 3: sigma = 1.0 -->
+  <text class="row-hdr" x="45" y="495">σ = 1.0</text>
+  <text class="sub" x="45" y="512">(moderate)</text>
+
+  <!-- R3 C1 -->
+  <rect class="cell-box" x="90" y="415" width="240" height="150"/>
+  <rect x="105" y="428" width="210" height="32" fill="url(#rampGrad0)" stroke="#94a3b8" opacity="0.85"/>
+  <line class="axis" x1="105" y1="548" x2="315" y2="548"/>
+  <polyline class="curve-1" points="105,544 115,535 125,548 135,538 145,546 155,532 165,547 175,539 185,542 195,525 205,518 215,498 225,492 235,478 245,486 255,474 265,488 275,476 285,485 295,472 305,484 315,478"/>
+
+  <!-- R3 C2 -->
+  <rect class="cell-box" x="360" y="415" width="240" height="150"/>
+  <rect x="375" y="428" width="210" height="32" fill="url(#d1Grad0)" stroke="#94a3b8" opacity="0.7"/>
+  <line class="axis" x1="375" y1="548" x2="585" y2="548"/>
+  <polyline class="curve-2" points="375,540 385,522 395,546 405,528 415,548 425,525 435,544 445,530 455,485 465,502 475,474 485,498 495,478 505,505 515,542 525,524 535,547 545,526 555,545 565,528 575,544 585,532"/>
+
+  <!-- R3 C3 -->
+  <rect class="cell-box" x="630" y="415" width="240" height="150"/>
+  <rect x="645" y="428" width="210" height="32" fill="#64748b" stroke="#94a3b8"/>
+  <line class="zero-line" x1="645" y1="515" x2="855" y2="515"/>
+  <polyline class="curve-3" points="645,515 655,485 665,540 675,492 685,538 695,488 705,542 715,495 725,474 735,545 745,488 755,536 765,490 775,556 785,486 795,540 805,492 815,538 825,484 835,542 845,495 855,518"/>
+
+  <!-- ROW 4: sigma = 10.0 -->
+  <text class="row-hdr" x="45" y="665">σ = 10.0</text>
+  <text class="sub" x="45" y="682">(heavy noise)</text>
+
+  <!-- R4 C1 -->
+  <rect class="cell-box" x="90" y="585" width="240" height="150"/>
+  <rect x="105" y="598" width="210" height="32" fill="#64748b" stroke="#94a3b8"/>
+  <line class="axis" x1="105" y1="718" x2="315" y2="718"/>
+  <polyline class="curve-1" points="105,695 115,660 125,712 135,672 145,715 155,655 165,708 175,668 185,710 195,658 205,702 215,650 225,695 235,648 245,698 255,645 265,704 275,652 285,696 295,648 305,705 315,665"/>
+
+  <!-- R4 C2 -->
+  <rect class="cell-box" x="360" y="585" width="240" height="150"/>
+  <rect x="375" y="598" width="210" height="32" fill="#64748b" stroke="#94a3b8"/>
+  <line class="axis" x1="375" y1="718" x2="585" y2="718"/>
+  <polyline class="curve-2" points="375,685 385,645 395,715 405,652 415,712 425,648 435,716 445,650 455,710 465,645 475,714 485,655 495,708 505,646 515,715 525,652 535,710 545,648 555,714 565,654 575,708 585,668"/>
+
+  <!-- R4 C3 -->
+  <rect class="cell-box" x="630" y="585" width="240" height="150"/>
+  <rect x="645" y="598" width="210" height="32" fill="#64748b" stroke="#94a3b8"/>
+  <line class="zero-line" x1="645" y1="685" x2="855" y2="685"/>
+  <polyline class="curve-3" points="645,685 655,645 665,725 675,648 685,722 695,645 705,726 715,650 725,720 735,645 745,724 755,652 765,722 775,646 785,725 795,648 805,720 815,646 825,724 835,650 845,718 855,675"/>
+</svg>
