@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient Operator Explorer</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 920px; }
+  [hidden] { display: none !important; }
+  button.sm, select.sm { padding: 5px 11px; min-height: 30px; font-size: 12.5px; }
+  .lbl2 { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .card { border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+  .note { font-size: 12.5px; color: var(--muted); }
+  .sweep .lbl { min-width: 118px; }
+  .sweep .val { min-width: 62px; }
+  .grid { display: grid; gap: 2px; width: max-content; max-width: 100%; user-select: none; touch-action: none; }
+  .px { width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; font: 600 10px ui-monospace, Menlo, monospace; }
+  .px.hit { box-shadow: inset 0 0 0 2.5px var(--green); }
+  .px.sel { outline: 2.5px solid var(--red); z-index: 2; }
+  .px.win { outline: 2px solid var(--orange); z-index: 1; }
+  canvas.img { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; width: 256px; max-width: 100%; }
+  @media (max-width: 480px) { .px { width: 25px; height: 25px; font-size: 9px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="bar" id="op"><span class="lbl2">Operator</span>
+    <button type="button" class="sm active" data-v="sobel">Sobel</button>
+    <button type="button" class="sm" data-v="prewitt">Prewitt</button>
+    <button type="button" class="sm" data-v="roberts">Roberts</button>
+    <button type="button" class="sm" data-v="diff">[−1 1]</button>
+    <button type="button" class="sm" data-v="lap4">Laplacian 4</button>
+    <button type="button" class="sm" data-v="lap8">Laplacian 8</button>
+  </div>
+  <div class="bar" id="img"><span class="lbl2">Image</span>
+    <button type="button" class="sm active" data-v="square">Rectangle</button>
+    <button type="button" class="sm" data-v="vert">Vertical edge</button>
+    <button type="button" class="sm" data-v="diag">Diagonal</button>
+    <button type="button" class="sm" data-v="q1">Question 1</button>
+  </div>
+  <div class="bar" id="brush"><span class="lbl2">Brush</span>
+    <button type="button" class="sm active" data-v="255">255</button>
+    <button type="button" class="sm" data-v="128">128</button>
+    <button type="button" class="sm" data-v="0">0</button>
+  </div>
+  <div class="bar" id="mag"><span class="lbl2">Magnitude</span>
+    <button type="button" class="sm active" data-v="sqrt">√(Gx² + Gy²)</button>
+    <button type="button" class="sm" data-v="abs">|Gx| + |Gy|</button>
+  </div>
+  <div class="sweep"><span class="lbl">Noise std dev</span><input type="range" id="n" min="0" max="40" step="1" value="0" aria-label="Noise std dev"><span class="val" id="nV"></span></div>
+  <div class="sweep"><span class="lbl">Edge threshold</span><input type="range" id="t" min="1" max="100" step="1" value="40" aria-label="Edge threshold"><span class="val" id="tV"></span></div>
+  <div class="cards" id="maps"></div>
+  <div class="panel note" id="info" aria-live="polite"></div>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fill = el => el.style.setProperty('--p', (100 * (el.value - el.min) / (el.max - el.min)) + '%');
+function seeded(seed) {
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gauss(n, seed) {
+  const r = seeded(seed);
+  return Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r()));
+}
+function pick(box, fn) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    box.querySelectorAll('button[data-v]').forEach(x => x.classList.toggle('active', x === b));
+    fn(b.dataset.v);
+  });
+}
+function sliders(fn) {
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    fill(el); el.addEventListener('input', () => { fill(el); fn(el); });
+  });
+}
+function drawGray(cv, data, W, H) {
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), im = c.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const v = Math.max(0, Math.min(255, data[i]));
+    im.data.set([v, v, v, 255], 4 * i);
+  }
+  c.putImageData(im, 0, 0);
+}
+
+const OPS = {
+  sobel: [[[-1,-2,-1],[0,0,0],[1,2,1]], [[-1,0,1],[-2,0,2],[-1,0,1]], -1, -1],
+  prewitt: [[[-1,-1,-1],[0,0,0],[1,1,1]], [[-1,0,1],[-1,0,1],[-1,0,1]], -1, -1],
+  roberts: [[[-1,0],[0,1]], [[0,-1],[1,0]], 0, 0],
+  diff: [[[-1],[1]], [[-1,1]], null, null],
+  lap4: [[[0,-1,0],[-1,4,-1],[0,-1,0]], null, -1, -1],
+  lap8: [[[-1,-1,-1],[-1,8,-1],[-1,-1,-1]], null, -1, -1]
+};
+let op = 'sobel', mode = 'sqrt', brush = 255, painting = false, A, N, sel;
+function preset(name) {
+  if (name === 'q1') {
+    A = [[100,111,97,100,105],[107,111,107,105,115],[117,100,117,110,128],[111,105,111,120,122],[100,110,100,110,100]];
+    N = 5; sel = [2, 2]; return;
+  }
+  N = 9; sel = [2, 4];
+  A = Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, c) =>
+    name === 'square' ? (r > 1 && r < 7 && c > 1 && c < 7 ? 255 : 0) : name === 'vert' ? (c > 4 ? 200 : 40) : (c >= r ? 200 : 40)));
+}
+let B;
+function noisy() {
+  const z = gauss(N * N, 11), s = +$('n').value;
+  B = A.map((row, r) => row.map((v, c) => Math.max(0, Math.min(255, Math.round(v + s * z[r * N + c])))));
+}
+const at = (r, c) => B[Math.max(0, Math.min(N - 1, r))][Math.max(0, Math.min(N - 1, c))];
+const conv = (K, r, c, or, oc) => K.reduce((s, row, i) => s + row.reduce((t, w, j) => t + w * at(r + or + i, c + oc + j), 0), 0);
+function compute(r, c) {
+  const [K1, K2, o] = OPS[op];
+  let gx, gy = 0;
+  if (op === 'diff') { gx = at(r, c) - at(r - 1, c); gy = at(r, c) - at(r, c - 1); }
+  else { gx = conv(K1, r, c, o, o); if (K2) gy = conv(K2, r, c, o, o); }
+  const lap = !K2;
+  const m = lap ? Math.abs(gx) : mode === 'sqrt' && op !== 'roberts' ? Math.hypot(gx, gy) : Math.abs(gx) + Math.abs(gy);
+  return { gx, gy, m, th: Math.atan2(gy, gx) * 180 / Math.PI };
+}
+function card(title, values, style, text, paint) {
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = `<span class="lbl2">${title}</span>`;
+  const g = document.createElement('div'); g.className = 'grid'; g.style.gridTemplateColumns = `repeat(${N}, auto)`;
+  values.forEach((v, i) => {
+    const e = document.createElement('div'), r = i / N | 0, c = i % N;
+    e.className = 'px' + (r === sel[0] && c === sel[1] ? ' sel' : ''); e.style.cssText = style(v); e.textContent = text(v);
+    e.dataset.i = i; if (paint) e.dataset.paint = 1;
+    g.appendChild(e);
+  });
+  d.appendChild(g); $('maps').appendChild(d);
+}
+const gray = v => `background:rgb(${v},${v},${v});color:${v > 110 ? '#111' : '#eee'}`;
+function render() {
+  noisy();
+  $('nV').textContent = $('n').value; $('tV').textContent = `${$('t').value}% of max`;
+  const out = Array.from({ length: N * N }, (_, i) => compute(i / N | 0, i % N));
+  const max = Math.max(...out.map(o => o.m), 1e-9), T = +$('t').value / 100 * max, lap = op.startsWith('lap');
+  const signed = v => v ? `background:var(${v > 0 ? '--blue-bg' : '--orange-bg'})` : '';
+  const num = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v);
+  $('maps').innerHTML = '';
+  card('Input (paint)', B.flat(), gray, v => v, true);
+  card(lap ? 'Laplacian response' : 'Gx (down rows)', out.map(o => o.gx), signed, num);
+  if (!lap) {
+    card('Gy (across columns)', out.map(o => o.gy), signed, num);
+    card('Magnitude', out.map(o => o.m), v => gray(Math.round(v / max * 255)), num);
+    card('Direction θ°', out.map(o => o.m > 1e-9 ? o.th : null), () => '', v => v === null ? '·' : Math.round(v));
+  }
+  card(lap ? 'Strong |response|' : 'Edge map', out.map(o => o.m >= T && o.m > 1e-9 ? 255 : 0), gray, () => '');
+  const [r, c] = sel, o = out[r * N + c];
+  $('info').innerHTML = `Pixel [row ${r + 1}, col ${c + 1}]: ` + (lap
+    ? `∇²f = <b>${o.gx}</b>. An edge sits where the sign flips between neighbours (zero-crossing), not where |∇²f| is largest.`
+    : `Gx = <b>${o.gx}</b>, Gy = <b>${o.gy}</b>, magnitude = <b>${o.m.toFixed(2)}</b>, gradient θ = <b>${o.th.toFixed(2)}°</b>, edge orientation = θ + 90° = <b>${((o.th + 90 + 360) % 180).toFixed(2)}°</b>. θ is measured from x (down) towards y (right).`) +
+    (op === 'roberts' ? ' Roberts uses |G₁| + |G₂| on diagonal differences, so θ is relative to the diagonals.' : '') + ' Border pixels are replicated.';
+}
+$('maps').addEventListener('pointerdown', e => {
+  const d = e.target.closest('[data-i]'); if (!d) return; e.preventDefault();
+  const i = +d.dataset.i; sel = [i / N | 0, i % N];
+  if (d.dataset.paint) { painting = true; A[sel[0]][sel[1]] = brush; if (d.hasPointerCapture(e.pointerId)) d.releasePointerCapture(e.pointerId); }
+  render();
+});
+$('maps').addEventListener('pointermove', e => {
+  if (!painting) return;
+  const d = document.elementFromPoint(e.clientX, e.clientY); if (!d || !d.dataset.paint) return;
+  const i = +d.dataset.i, r = i / N | 0, c = i % N;
+  if (A[r][c] !== brush) { A[r][c] = brush; sel = [r, c]; render(); }
+});
+window.addEventListener('pointerup', () => painting = false);
+window.addEventListener('pointercancel', () => painting = false);
+pick($('op'), v => { op = v; if (v === 'diff' && N === 5) sel = [2, 2]; render(); });
+pick($('img'), v => { preset(v); if (v === 'q1') { op = 'diff'; $('op').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.v === 'diff')); } render(); });
+pick($('mag'), v => { mode = v; render(); });
+pick($('brush'), v => brush = +v);
+sliders(render);
+preset('square'); render();
+})();
+</script>
+</body>
+</html>

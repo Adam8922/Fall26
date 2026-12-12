@@ -161,8 +161,30 @@ Procedure: apply the mask of the direction of interest, take $|R|$, and keep pix
 > >
 > > ![[Assets/Figures/break-detection-masks.svg]]
 
-> [!todo] Simulator placeholder — Point/line mask playground
-> Small interactive tool: the user paints a binary or gray-scale grid, picks the point mask, one of the four line masks, or one of the four break masks, and sees the response value at each pixel plus the thresholded result (threshold slider expressed in multiples of 255).
+#### Interactive Point and Line Mask Playground
+
+Paint the grid, choose a point, line or break mask, then move $T$. Click any pixel to see its response worked out.
+
+```dataviewjs
+const p = "Assets/Simulators/segmentation-masks.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+};
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) new ResizeObserver(resize).observe(doc.body);
+});
+f.srcdoc = html;
+```
 
 ---
 
@@ -200,8 +222,30 @@ This gives two detection rules:
 
 ![[Assets/Figures/ramp-edge-derivatives.svg]]
 
-> [!todo] Simulator placeholder — 1D edge profile and derivatives
-> A line plot of a ramp or step edge with sliders for ramp width and noise level; below it the live first and second derivative plots, with the first-derivative peak and the second-derivative zero-crossing marked.
+#### Interactive 1D Edge Profile and Derivatives
+
+Change the ramp width and add noise, then raise the smoothing $\sigma$ and watch the peak and zero-crossing recover.
+
+```dataviewjs
+const p = "Assets/Simulators/segmentation-edge-1d.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+};
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) new ResizeObserver(resize).observe(doc.body);
+});
+f.srcdoc = html;
+```
 
 ---
 
@@ -280,8 +324,30 @@ Sobel differs from Prewitt only by the extra weight $2$ on the center row/column
 
 ![[Assets/Figures/gradient-masks-3x3.svg]]
 
-> [!todo] Simulator placeholder — Gradient operator explorer
-> The user selects Roberts / Prewitt / Sobel (or Laplacian), loads or paints a small gray-scale image, and sees the two mask responses $G_x$, $G_y$, the magnitude (square-root and $|G_x|+|G_y|$ versions), the direction, and a thresholded edge map with a threshold slider and optional noise slider.
+#### Interactive Gradient Operator Explorer
+
+Compare operators on the same image. The *Question 1* preset reproduces the worked values of [[#4.2 Tutorial Exercise: Gradient Magnitude and Edge Orientation (Question 1)|4.2]]. As there, $x$ runs down the rows.
+
+```dataviewjs
+const p = "Assets/Simulators/segmentation-gradient.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+};
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) new ResizeObserver(resize).observe(doc.body);
+});
+f.srcdoc = html;
+```
 
 ### 4.4 Tutorial Exercise: Prewitt Gradient of a Rectangle (Question 3)
 
@@ -464,8 +530,30 @@ The choice of $\sigma$ depends on the desired behaviour: **large $\sigma$ detect
 > [!todo] Figure placeholder — Canny at two scales
 > A gray-scale photo of a person at a mirror with vertical stripes on the wall, then two Canny edge maps of it: $\sigma=1$ (many fine stripe edges and facial detail) and $\sigma=2$ (fewer, smoother contours; the stripe texture mostly gone).
 
-> [!todo] Simulator placeholder — Canny pipeline stepper
-> Interactive tool with an image selector and sliders for $\sigma$, low threshold, and high threshold; displays tabs for smoothed image, $S_x$/$S_y$, magnitude, non-maximum-suppressed edges, and the final hysteresis result, with a toggle to compare a single threshold against hysteresis.
+#### Interactive Canny Pipeline Stepper
+
+Step through the four stages and compare hysteresis with a single threshold. Here $S_x$ is the change across the image, so it highlights vertical edges.
+
+```dataviewjs
+const p = "Assets/Simulators/segmentation-canny.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+};
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) new ResizeObserver(resize).observe(doc.body);
+});
+f.srcdoc = html;
+```
 
 ### 7.4 Low-Level Edges vs. Perceived Contours
 
@@ -517,8 +605,30 @@ Some subimages still fail: one whose histogram has two clear modes (it contains 
 > [!todo] Figure placeholder — Fixing an improperly segmented subimage
 > (a) Two stacked subimages from the previous figure: the top one containing the diagonal object/background boundary, the bottom one almost uniformly object. (b)-(c) Their histograms: the first with a tall low-level hump and a small second hump (usable), the second with one broad hump (unusable). (d) The failing subimage subdivided into a fine grid; (e) the histogram of the top-left small subimage showing two distinct humps; (f) the final adaptive result with the correct small black corner region.
 
-> [!todo] Simulator placeholder — Thresholding explorer
-> Interactive tool: a test image (object on background) with sliders for noise and an illumination gradient (none → strong left-to-right ramp). Shows the live histogram with a draggable threshold $T$, an "auto" button (midway / iterative), a global-threshold result, and an adaptive result with a grid-size slider.
+#### Interactive Thresholding Explorer
+
+Add an illumination ramp and watch one global $T$ fail, then change the adaptive grid size. Drag on the histogram to move $T$.
+
+```dataviewjs
+const p = "Assets/Simulators/segmentation-thresholding.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+};
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) new ResizeObserver(resize).observe(doc.body);
+});
+f.srcdoc = html;
+```
 
 ### 8.5 Optimal Thresholding from Region Densities
 

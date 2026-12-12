@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canny Pipeline Stepper</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 920px; }
+  [hidden] { display: none !important; }
+  button.sm, select.sm { padding: 5px 11px; min-height: 30px; font-size: 12.5px; }
+  .lbl2 { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .card { border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+  .note { font-size: 12.5px; color: var(--muted); }
+  .sweep .lbl { min-width: 118px; }
+  .sweep .val { min-width: 62px; }
+  .grid { display: grid; gap: 2px; width: max-content; max-width: 100%; user-select: none; touch-action: none; }
+  .px { width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; font: 600 10px ui-monospace, Menlo, monospace; }
+  .px.hit { box-shadow: inset 0 0 0 2.5px var(--green); }
+  .px.sel { outline: 2.5px solid var(--red); z-index: 2; }
+  .px.win { outline: 2px solid var(--orange); z-index: 1; }
+  canvas.img { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; width: 256px; max-width: 100%; }
+  @media (max-width: 480px) { .px { width: 25px; height: 25px; font-size: 9px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="bar" id="img"><span class="lbl2">Image</span>
+    <button type="button" class="sm active" data-v="shapes">Shapes</button>
+    <button type="button" class="sm" data-v="noisy">Noisy shapes</button>
+    <button type="button" class="sm" data-v="texture">Texture</button>
+    <button type="button" class="sm" data-v="faint">Uneven contrast</button>
+  </div>
+  <div class="sweep"><span class="lbl">Gaussian σ</span><input type="range" id="s" min="0.5" max="4" step="0.1" value="1.2" aria-label="Gaussian σ"><span class="val" id="sV"></span></div>
+  <div class="sweep"><span class="lbl">Low threshold</span><input type="range" id="lo" min="1" max="100" step="1" value="10" aria-label="Low threshold"><span class="val" id="loV"></span></div>
+  <div class="sweep"><span class="lbl">High threshold</span><input type="range" id="hi" min="1" max="100" step="1" value="20" aria-label="High threshold"><span class="val" id="hiV"></span></div>
+  <div class="bar" id="tab"><span class="lbl2">Stage</span>
+    <button type="button" class="sm" data-v="smooth">1 Smoothed</button>
+    <button type="button" class="sm" data-v="sx">Sx</button>
+    <button type="button" class="sm" data-v="sy">Sy</button>
+    <button type="button" class="sm" data-v="mag">2 Magnitude</button>
+    <button type="button" class="sm" data-v="nms">3 NMS</button>
+    <button type="button" class="sm active" data-v="final">4 Hysteresis</button>
+  </div>
+  <div class="bar"><button type="button" class="sm" id="cmp" aria-pressed="false">Compare with single threshold</button></div>
+  <div class="cards">
+    <div class="card"><span class="lbl2">Input</span><canvas class="img" id="in"></canvas></div>
+    <div class="card"><span class="lbl2" id="outT"></span><canvas class="img" id="out"></canvas></div>
+    <div class="card" id="oneBox" hidden><span class="lbl2">Single threshold (= high)</span><canvas class="img" id="one"></canvas></div>
+  </div>
+  <div class="panel note" id="info" aria-live="polite"></div>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fill = el => el.style.setProperty('--p', (100 * (el.value - el.min) / (el.max - el.min)) + '%');
+function seeded(seed) {
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gauss(n, seed) {
+  const r = seeded(seed);
+  return Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r()));
+}
+function pick(box, fn) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    box.querySelectorAll('button[data-v]').forEach(x => x.classList.toggle('active', x === b));
+    fn(b.dataset.v);
+  });
+}
+function sliders(fn) {
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    fill(el); el.addEventListener('input', () => { fill(el); fn(el); });
+  });
+}
+function drawGray(cv, data, W, H) {
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), im = c.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const v = Math.max(0, Math.min(255, data[i]));
+    im.data.set([v, v, v, 255], 4 * i);
+  }
+  c.putImageData(im, 0, 0);
+}
+
+const W = 128, H = 128, I = new Float64Array(W * H);
+let img = 'shapes', tab = 'final', compare = false, cache = {};
+function make() {
+  const z = gauss(W * H, 5);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = 50;
+    if (x > 14 && x < 60 && y > 16 && y < 58) v = 190;
+    if ((x - 92) ** 2 + (y - 40) ** 2 < 24 ** 2) v = 140;
+    if (y > 72 && y < 116 && Math.abs(x - 40) < (y - 72) * 0.65) v = 220;
+    if (x > 74 && x < 116 && y > 78 && y < 110) v = 90;
+    if (img === 'texture' && x > 74 && x < 116 && y > 78 && y < 110) v = (x % 6 < 3) ? 70 : 130;
+    if (img === 'faint') v = v * (0.2 + 0.8 * x / W);
+    if (img === 'noisy') v += 22 * z[y * W + x];
+    I[y * W + x] = Math.max(0, Math.min(255, v));
+  }
+}
+function sep(src, kx, ky) {
+  const h = (kx.length - 1) / 2, t = new Float64Array(W * H), o = new Float64Array(W * H);
+  const cl = (v, m) => v < 0 ? 0 : v > m ? m : v;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let s = 0; for (let i = -h; i <= h; i++) s += kx[i + h] * src[y * W + cl(x + i, W - 1)]; t[y * W + x] = s;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let s = 0; for (let i = -h; i <= h; i++) s += ky[i + h] * t[cl(y + i, H - 1) * W + x]; o[y * W + x] = s;
+  }
+  return o;
+}
+function derive() {
+  const s = +$('s').value, h = Math.ceil(3 * s), g = [], d = [];
+  for (let i = -h; i <= h; i++) g.push(Math.exp(-i * i / (2 * s * s)));
+  const sum = g.reduce((a, b) => a + b);
+  for (let i = 0; i < g.length; i++) g[i] /= sum;
+  let norm = 0; for (let i = -h; i <= h; i++) { d.push(i * g[i + h]); norm += i * i * g[i + h]; }
+  for (let i = 0; i < d.length; i++) d[i] /= norm;
+  const smooth = sep(I, g, g), sx = sep(I, d, g), sy = sep(I, g, d);
+  const mag = sx.map((v, i) => Math.hypot(v, sy[i]));
+  const nms = new Float64Array(W * H);
+  const m = (x, y) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const q = (a, b) => mag[Math.max(0, Math.min(H - 1, b)) * W + Math.max(0, Math.min(W - 1, a))];
+    return (q(x0, y0) * (1 - fx) + q(x0 + 1, y0) * fx) * (1 - fy) + (q(x0, y0 + 1) * (1 - fx) + q(x0 + 1, y0 + 1) * fx) * fy;
+  };
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, v = mag[i]; if (v < 1e-6) continue;
+    const ux = sx[i] / v, uy = sy[i] / v;
+    // the >= on one side keeps exactly one pixel when two neighbours tie
+    if (v > m(x + ux, y + uy) + 1e-9 && v >= m(x - ux, y - uy) - 1e-9) nms[i] = v;
+  }
+  cache = { smooth, sx, sy, mag, nms, max: Math.max(...mag, 1e-9) };
+}
+function link(lo, hi) {
+  const { nms } = cache, out = new Uint8Array(W * H), stack = [];
+  nms.forEach((v, i) => { if (v >= hi) { out[i] = 1; stack.push(i); } });
+  while (stack.length) {
+    const i = stack.pop(), x = i % W, y = i / W | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const a = x + dx, b = y + dy, j = b * W + a;
+      if (a >= 0 && b >= 0 && a < W && b < H && !out[j] && nms[j] > 0 && nms[j] >= lo) { out[j] = 1; stack.push(j); }
+    }
+  }
+  return out;
+}
+function render() {
+  const lo = +$('lo').value, hi = +$('hi').value;
+  $('sV').textContent = (+$('s').value).toFixed(1); $('loV').textContent = lo + '%'; $('hiV').textContent = hi + '%';
+  const { smooth, sx, sy, mag, nms, max } = cache, L = lo / 100 * max, Hh = hi / 100 * max;
+  const edges = link(L, Hh), strong = nms.filter(v => v >= Hh).length, total = edges.reduce((a, b) => a + b, 0);
+  const signed = a => { const m = Math.max(...a.map(Math.abs), 1e-9); return a.map(v => 128 + 127 * v / m); };
+  const views = {
+    smooth: ['Smoothed G∗I', smooth], sx: ['Sx: change across (vertical edges)', signed(sx)], sy: ['Sy: change down (horizontal edges)', signed(sy)],
+    mag: ['Gradient magnitude', mag.map(v => v / max * 255)], nms: ['After non-maximum suppression', nms.map(v => v / max * 255)],
+    final: ['Hysteresis result', Float64Array.from(edges, v => v * 255)]
+  };
+  drawGray($('in'), I, W, H);
+  drawGray($('out'), views[tab][1], W, H); $('outT').textContent = views[tab][0];
+  $('oneBox').hidden = !compare;
+  if (compare) drawGray($('one'), Float64Array.from(nms, v => v >= Hh ? 255 : 0), W, H);
+  $('info').innerHTML = `Thresholds are a percentage of the largest magnitude. Strong pixels (≥ high): <b>${strong}</b>. Weak pixels rescued by linking: <b>${total - strong}</b>. Final edge pixels: <b>${total}</b>.` +
+    (lo > hi ? ' <span style="color:var(--orange)">Low is above high, so no weak pixels can be added.</span>' : '');
+}
+pick($('img'), v => { img = v; make(); derive(); render(); });
+pick($('tab'), v => { tab = v; render(); });
+$('cmp').addEventListener('click', () => { compare = !compare; $('cmp').classList.toggle('active', compare); $('cmp').setAttribute('aria-pressed', compare); render(); });
+sliders(el => { if (el.id === 's') derive(); render(); });
+make(); derive(); render();
+})();
+</script>
+</body>
+</html>

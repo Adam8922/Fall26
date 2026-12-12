@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thresholding Explorer</title>
+<link rel="stylesheet" href="simulators.css">
+<style>
+  .wrap { max-width: 920px; }
+  [hidden] { display: none !important; }
+  button.sm, select.sm { padding: 5px 11px; min-height: 30px; font-size: 12.5px; }
+  .lbl2 { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .card { border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+  .note { font-size: 12.5px; color: var(--muted); }
+  .sweep .lbl { min-width: 118px; }
+  .sweep .val { min-width: 62px; }
+  .grid { display: grid; gap: 2px; width: max-content; max-width: 100%; user-select: none; touch-action: none; }
+  .px { width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; font: 600 10px ui-monospace, Menlo, monospace; }
+  .px.hit { box-shadow: inset 0 0 0 2.5px var(--green); }
+  .px.sel { outline: 2.5px solid var(--red); z-index: 2; }
+  .px.win { outline: 2px solid var(--orange); z-index: 1; }
+  canvas.img { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; width: 256px; max-width: 100%; }
+  @media (max-width: 480px) { .px { width: 25px; height: 25px; font-size: 9px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="sweep"><span class="lbl">Noise std dev</span><input type="range" id="n" min="0" max="40" step="1" value="10" aria-label="Noise std dev"><span class="val" id="nV"></span></div>
+  <div class="sweep"><span class="lbl">Illumination ramp</span><input type="range" id="il" min="0" max="100" step="1" value="0" aria-label="Illumination ramp"><span class="val" id="ilV"></span></div>
+  <div class="sweep"><span class="lbl">Global T</span><input type="range" id="t" min="0" max="255" step="1" value="128" aria-label="Global T"><span class="val" id="tV"></span></div>
+  <div class="sweep"><span class="lbl">Adaptive grid</span><input type="range" id="g" min="1" max="8" step="1" value="4" aria-label="Adaptive grid"><span class="val" id="gV"></span></div>
+  <div class="bar"><span class="lbl2">Auto T</span>
+    <button type="button" class="sm btn-blue" id="mid">Midway</button>
+    <button type="button" class="sm btn-green" id="iter">Iterative</button>
+    <button type="button" class="sm active" id="fix" aria-pressed="true">Borrow T for one-class tiles</button>
+  </div>
+  <div class="canvasbox"><canvas id="hist" style="touch-action:none;cursor:ew-resize" aria-label="Histogram, drag to set T"></canvas></div>
+  <div class="cards">
+    <div class="card"><span class="lbl2">Input</span><canvas class="img" id="in"></canvas></div>
+    <div class="card"><span class="lbl2">Global threshold</span><canvas class="img" id="glob"></canvas><span class="note" id="e1"></span></div>
+    <div class="card"><span class="lbl2">Adaptive threshold</span><canvas class="img" id="adap"></canvas><span class="note" id="e2"></span></div>
+  </div>
+  <div class="panel note" id="info" aria-live="polite"></div>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fill = el => el.style.setProperty('--p', (100 * (el.value - el.min) / (el.max - el.min)) + '%');
+function seeded(seed) {
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function gauss(n, seed) {
+  const r = seeded(seed);
+  return Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r()));
+}
+function pick(box, fn) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    box.querySelectorAll('button[data-v]').forEach(x => x.classList.toggle('active', x === b));
+    fn(b.dataset.v);
+  });
+}
+function sliders(fn) {
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    fill(el); el.addEventListener('input', () => { fill(el); fn(el); });
+  });
+}
+function drawGray(cv, data, W, H) {
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), im = c.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const v = Math.max(0, Math.min(255, data[i]));
+    im.data.set([v, v, v, 255], 4 * i);
+  }
+  c.putImageData(im, 0, 0);
+}
+
+const W = 128, H = 128, truth = new Uint8Array(W * H), I = new Uint8Array(W * H), z = gauss(W * H, 3);
+const poly = [[30,22],[96,14],[114,70],[78,112],[24,94],[44,58]];
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[j];
+    if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+  }
+  truth[y * W + x] = inside ? 1 : 0;
+}
+function make() {
+  const s = +$('n').value, k = +$('il').value / 100;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, light = 1 - k * (1 - x / (W - 1)) * 0.95;
+    I[i] = Math.max(0, Math.min(255, Math.round(((truth[i] ? 180 : 80) + s * z[i]) * light)));
+  }
+}
+function iterative(v) {
+  let T = v.reduce((a, b) => a + b, 0) / v.length;
+  for (let k = 0; k < 100; k++) {
+    let a = 0, na = 0, b = 0, nb = 0;
+    for (const x of v) if (x > T) { a += x; na++; } else { b += x; nb++; }
+    if (!na || !nb) break;
+    const next = (a / na + b / nb) / 2;
+    if (Math.abs(next - T) < 0.5) return next;
+    T = next;
+  }
+  return T;
+}
+const error = out => (100 * out.reduce((s, v, i) => s + (v !== truth[i]), 0) / out.length).toFixed(1);
+function drawHist(T) {
+  const cv = $('hist'), w = Math.max(280, cv.parentElement.clientWidth), h = 150, r = window.devicePixelRatio || 1;
+  cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px';
+  const c = cv.getContext('2d'); c.scale(r, r);
+  const bins = Array(256).fill(0); I.forEach(v => bins[v]++);
+  const max = Math.max(...bins.slice(1, 255), 1), X = v => 10 + v / 255 * (w - 20);
+  c.fillStyle = css('--blue');
+  bins.forEach((n, v) => { const bh = Math.min(1, n / max) * (h - 34); c.fillRect(X(v), h - 18 - bh, Math.max(1, (w - 20) / 256), bh); });
+  c.fillStyle = css('--plot-label'); c.font = '11px system-ui'; c.textAlign = 'center';
+  [0, 63, 127, 191, 255].forEach(v => c.fillText(v, Math.max(8, Math.min(w - 10, X(v))), h - 5));
+  c.strokeStyle = css('--red'); c.lineWidth = 2; c.beginPath(); c.moveTo(X(T), 6); c.lineTo(X(T), h - 18); c.stroke();
+  c.fillStyle = css('--red'); c.fillText('T = ' + T, Math.max(30, Math.min(w - 30, X(T))), 12);
+}
+function render() {
+  make();
+  const T = +$('t').value, g = +$('g').value;
+  $('nV').textContent = $('n').value; $('ilV').textContent = $('il').value + '%'; $('tV').textContent = T; $('gV').textContent = `${g} × ${g}`;
+  const glob = Uint8Array.from(I, v => v > T ? 1 : 0), adap = new Uint8Array(W * H);
+  const tiles = [], mean = v => v.reduce((a, b) => a + b, 0) / v.length;
+  for (let ty = 0; ty < g; ty++) for (let tx = 0; tx < g; tx++) {
+    const idx = [];
+    for (let y = Math.floor(ty * H / g); y < Math.floor((ty + 1) * H / g); y++)
+      for (let x = Math.floor(tx * W / g); x < Math.floor((tx + 1) * W / g); x++) idx.push(y * W + x);
+    const v = idx.map(i => I[i]), t = iterative(v), a = v.filter(x => x > t), b = v.filter(x => x <= t);
+    let two = false;
+    if (a.length && b.length) {
+      const M = mean(v), total = mean(v.map(x => (x - M) ** 2)), ma = mean(a), mb = mean(b);
+      // two real classes: the split explains most of the variance and the contrast is not just noise
+      two = a.length * b.length / v.length ** 2 * (ma - mb) ** 2 / total > 0.75 && (ma - mb) / (ma + mb) > 0.18;
+    }
+    tiles.push({ idx, t, tx, ty, two });
+  }
+  const good = tiles.filter(q => q.two);
+  let borrowed = 0;
+  for (const q of tiles) {
+    let t = q.t;
+    if (fix && !q.two && good.length) {
+      // prefer a donor in the same column, where the illumination is the same
+      const d = o => Math.abs(o.tx - q.tx) * 4 + Math.abs(o.ty - q.ty);
+      t = good.reduce((m, o) => d(o) < d(m) ? o : m).t; borrowed++;
+    }
+    q.idx.forEach(i => adap[i] = I[i] > t ? 1 : 0);
+  }
+  $('info').textContent = `Each tile gets its own iterative threshold. ${tiles.length - good.length} of ${tiles.length} tiles hold essentially one class; ` +
+    (fix ? `${borrowed} of them borrow T from the nearest two-class tile.` : 'splitting them divides noise or shading into two fake classes.') +
+    ' (The lecture\'s other remedy, subdividing, applies to a tile that does contain both classes but has no clear two modes.)';
+  drawGray($('in'), I, W, H);
+  drawGray($('glob'), Uint8Array.from(glob, v => v * 255), W, H);
+  drawGray($('adap'), Uint8Array.from(adap, v => v * 255), W, H);
+  const c = $('adap').getContext('2d'); c.fillStyle = css('--red');
+  for (let k = 1; k < g; k++) { c.fillRect(Math.floor(k * W / g), 0, 1, H); c.fillRect(0, Math.floor(k * H / g), W, 1); }
+  $('e1').textContent = `Misclassified: ${error(glob)}%`; $('e2').textContent = `Misclassified: ${error(adap)}%`;
+  drawHist(T);
+}
+let fix = true;
+$('fix').addEventListener('click', () => { fix = !fix; $('fix').classList.toggle('active', fix); $('fix').setAttribute('aria-pressed', fix); render(); });
+function setT(v) { $('t').value = Math.max(0, Math.min(255, Math.round(v))); fill($('t')); render(); }
+$('mid').addEventListener('click', () => { let a = 255, b = 0; for (const v of I) { a = Math.min(a, v); b = Math.max(b, v); } setT((a + b) / 2); });
+$('iter').addEventListener('click', () => setT(iterative(Array.from(I))));
+const drag = e => { const b = $('hist').getBoundingClientRect(); setT((e.clientX - b.left - 10) / (b.width - 20) * 255); };
+$('hist').addEventListener('pointerdown', e => { $('hist').setPointerCapture(e.pointerId); drag(e); });
+$('hist').addEventListener('pointermove', e => { if ($('hist').hasPointerCapture(e.pointerId)) drag(e); });
+sliders(render);
+new ResizeObserver(() => drawHist(+$('t').value)).observe($('hist').parentElement);
+render();
+})();
+</script>
+</body>
+</html>
