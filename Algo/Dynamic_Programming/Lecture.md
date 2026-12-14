@@ -42,6 +42,35 @@ DP avoids recomputing those overlapping subproblems by storing their answers in 
 > [!tip] Decisions, states, and values
 > A **state** describes the remaining or accumulated information relevant to future decisions. A **value function** gives the best objective attainable from that state. A recurrence enumerates the possible next decisions and chooses the best.
 
+### Interactive DP Explorer
+
+Use the step controls to follow the lecture's shortest-path recurrence, a complete 0/1 knapsack table, or the matrix-chain interval table.
+
+```dataviewjs
+const p = "Assets/Simulators/SIM-08_dynamic-programming.html";
+let html = await app.vault.adapter.read(p);
+const simCss = await app.vault.adapter.read("Assets/Simulators/simulators.css");
+html = html.replace("<link rel=\"stylesheet\" href=\"simulators.css\">", `<style>${simCss}</style>`);
+
+const f = dv.container.createEl("iframe");
+f.scrolling = "no";
+f.setAttribute("allowtransparency", "true");
+f.style.cssText = "width:100%;border:0;background-color:transparent!important;overflow:hidden;box-sizing:border-box";
+
+const resize = () => {
+  const doc = f.contentDocument;
+  if (doc?.body) f.style.height = (Math.ceil(doc.body.getBoundingClientRect().height) + 2) + "px";
+};
+
+f.addEventListener("load", () => {
+  resize();
+  const doc = f.contentDocument;
+  if (doc?.body) new ResizeObserver(resize).observe(doc.body);
+});
+
+f.srcdoc = html;
+```
+
 ---
 
 ## 2. Multistage Shortest-Path Problem
